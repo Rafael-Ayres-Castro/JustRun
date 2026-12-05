@@ -217,13 +217,29 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Testes:** 74 no total. `tests/test_garmin.py` usa um gerador de FIT em `tests/fit_sintetico.py` e uma sessão HTTP falsa; nenhum teste fala com a Garmin. O `conftest.py` isola as variáveis `GARMIN_*`; sem isso, a chave do `.env` fazia os testes chamarem a API real.
 - **Ficou para depois:** enviar treino ao relógio (toast de indisponível); OAuth real (os endereços estão em `garmin.py`, a conferir na documentação do programa); LiveTrack e Strava são só opções guardadas.
 
+### Etapa 5: CONCLUÍDA
+
+- **Manifest** `frontend/manifest.json` (`display: standalone`, `start_url: ./#/hoje`). Ícones em `frontend/icones/`: `app.svg` (cantos arredondados, também é o favicon) e `app-quadrado.svg` (sem cantos, para `maskable` e `apple-touch-icon`). Os PNG saem desses SVG com `rsvg-convert` (comandos no README).
+- **Service worker** `frontend/sw.js`, clássico (não módulo), escopo na raiz do frontend:
+  - app: precache de tudo em `justrun-app-<VERSAO>`, servido do cache; navegação para a raiz ou `index.html` recebe o `index.html` guardado. Outras navegações (a volta do OAuth em `/api/...`) vão à rede;
+  - `justrun-cdn`: jsDelivr, cache primeiro. O supabase-js ficou fixo em `@2.120.0` (o arquivo é imutável);
+  - `justrun-tiles`: cache enquanto valer o `max-age` do tile (padrão de 1 dia); sem rede, serve o vencido. São no máximo 3000 tiles, e os mais antigos saem primeiro. Os tiles pedem CORS (`crossOrigin: true` em `mapa.js`), porque uma resposta opaca não entra no cache;
+  - `justrun-api`: GET em `/api/*` de qualquer origem. A rede vem primeiro; com erro, 5xx ou mais de 3 s, serve o que está guardado. Respostas guardadas levam o cabeçalho `x-justrun-salvo`. O SW manda `postMessage({tipo:"api", salvoEm|atrasado})` à tela.
+- **VERSAO e lista de arquivos:** ficam entre `// <precache>` e `// </precache>` e são geradas por `app/pwa.py` (hash dos arquivos). **Depois de mudar qualquer arquivo de `frontend/`, rode `python -m app.cli pwa`.** O `tests/test_pwa.py` falha se o `sw.js` estiver desatualizado. Com `SERVE_FRONTEND=true`, a API serve `/sw.js` recalculado e com `no-cache`.
+- **`js/pwa.js`:**
+  - registra o SW;
+  - faixa no topo, só nas telas com tab bar (`body[data-faixa]` desce a `.screen`). Três estados: "Sem conexão · dados de 14:32 · Recarregar", "Conexão de volta · Atualizar" e "Nova versão do app · Atualizar";
+  - a versão nova espera o toque (`postMessage({tipo:"ativar"})` → `skipWaiting` → `controllerchange` → reload). O app procura versão nova ao voltar a ficar visível, no máximo a cada 30 min;
+  - `esquecerDados()` apaga o `justrun-api` no `SIGNED_OUT`.
+- **Primeira visita:** o boot acontece antes de o SW existir. `quandoAssumir()` pede de novo `/api/config`, `/api/me` e os arquivos do jsDelivr quando o SW assume a página. Sem isso, o app não abria offline (o teste no navegador pegou esse caso).
+- **Login offline:** no modo supabase, com o token vencido e sem rede, `getSession()` devolve `{ offline: true }` (`isAuthRetryableFetchError`) em vez de mandar para o login.
+- **Corrida:** finalizada sem sinal, ela é salva sozinha no evento `online`, se a tela da corrida estiver aberta.
+- **Deploy:** `render.yaml` cria um serviço só (API + frontend, `SERVE_FRONTEND=true`, `--proxy-headers`). O README cobre também o frontend estático com o backend no Render ou no Fly.
+- **Testes:** 82 no total (8 em `test_pwa.py`). O offline foi testado no Chromium headless com `context.set_offline()`: o app abre do cache, os tiles aparecem e a troca de versão funciona.
+
 ### Próxima etapa
 
-- **Etapa 5: PWA offline.**
-  - `manifest.json`, ícones e `apple-touch-icon`.
-  - Service worker com cache do app shell, do supabase-js e dos tiles.
-  - `display: standalone`.
-  - Completar o README de deploy (frontend estático; backend no Render ou Fly).
+- Nenhuma definida. Ficaram para depois: enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
 
 ## Cuidados no ambiente
 

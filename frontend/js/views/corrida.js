@@ -7,7 +7,7 @@ import { TIPOS } from "../dominio.js";
 import * as gps from "../gps.js";
 import { icons } from "../icons.js";
 import { CAMADAS, criarMapa, marcadorPosicao, tracarRota, trocarCamada } from "../mapa.js";
-import { abrirFolha, toast } from "../ui.js";
+import { abrirFolha, fecharFolhas, toast } from "../ui.js";
 import { duracao, esc, km, ritmo } from "../util.js";
 import { botaoMapa } from "./partes.js";
 
@@ -369,7 +369,16 @@ export async function corrida(root, ctx) {
     }
   }
 
+  // Corrida finalizada sem conseguir salvar (sem sinal): salva sozinha quando a internet volta
+  const aoVoltarInternet = () => {
+    if (gps.corridaAtiva()?.estado !== "finalizada" || salvando) return;
+    fecharFolhas();
+    salvar();
+  };
+  window.addEventListener("online", aoVoltarInternet);
+
   return () => {
+    window.removeEventListener("online", aoVoltarInternet);
     parar();
     clearInterval(relogio);
     clearTimeout(segurando);

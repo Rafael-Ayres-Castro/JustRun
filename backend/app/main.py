@@ -5,10 +5,11 @@ Rodar localmente (na raiz do repositório):
 e abrir http://127.0.0.1:8000
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from app import pwa
 from app.config import REPO_ROOT, get_settings
 from app.routers import garmin, recursos, runs, system, telas
 
@@ -33,9 +34,16 @@ def create_app() -> FastAPI:
     app.include_router(garmin.webhooks)
 
     # Em desenvolvimento a própria API serve o frontend (mesma origem, sem CORS).
-    # Em produção o frontend vai para um host estático e SERVE_FRONTEND=false.
+    # No deploy pode ser igual (um serviço só, render.yaml) ou o frontend vai para um host
+    # estático, com SERVE_FRONTEND=false.
     frontend = REPO_ROOT / "frontend"
     if settings.serve_frontend and frontend.is_dir():
+        # O sw.js sai com a versão e a lista recalculadas: em desenvolvimento, editar um arquivo
+        # basta para o navegador instalar a versão nova (sem rodar `python -m app.cli pwa`)
+        @app.get("/sw.js", include_in_schema=False)
+        def service_worker():
+            return Response(pwa.gerar_sw(), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
 
     return app

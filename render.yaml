@@ -1,0 +1,27 @@
+# Blueprint do Render: um serviço só, com a API e o app (frontend/) na mesma origem.
+# No Render: New > Blueprint > este repositório. Os valores com sync: false são pedidos na criação.
+services:
+  - type: web
+    name: justrun
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.0
+      - key: JUSTRUN_MODE
+        value: supabase
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: DEFAULT_TIMEZONE
+        value: America/Sao_Paulo
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false

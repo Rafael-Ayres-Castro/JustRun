@@ -1,6 +1,7 @@
 import { api, configureApi, getPublicConfig } from "./api.js";
 import { createAuth } from "./auth.js";
 import { continuarSeGravando, corridaAtiva } from "./gps.js";
+import { esquecerDados, guardarCdn, iniciarPwa, quandoAssumir } from "./pwa.js";
 import { fecharFolhas } from "./ui.js";
 import { anotar } from "./views/anotar.js";
 import { corrida } from "./views/corrida.js";
@@ -158,6 +159,7 @@ function showFatal(msg) {
 }
 
 async function boot() {
+  iniciarPwa({ recarregar: () => (ctx.me ? ctx.recarregar() : location.reload()) });
   let cfg;
   try {
     cfg = await getPublicConfig();
@@ -169,7 +171,10 @@ async function boot() {
 
   ctx.auth.onChange((event, session) => {
     if (event === "SIGNED_IN" && session && !ctx.me) enterApp();
-    if (event === "SIGNED_OUT") showLogin();
+    if (event === "SIGNED_OUT") {
+      esquecerDados();
+      showLogin();
+    }
   });
 
   window.addEventListener("hashchange", () => { if (ctx.me) render(); });
@@ -178,4 +183,13 @@ async function boot() {
   else showLogin();
 }
 
-boot();
+const iniciado = boot();
+
+// Primeira visita: o service worker chegou depois do boot. Pede de novo, agora passando por ele,
+// o que o app precisa para abrir sem internet.
+quandoAssumir(async () => {
+  await iniciado;
+  await guardarCdn();
+  await getPublicConfig().catch(() => {});
+  if (ctx.me) await api("/api/me").catch(() => {});
+});

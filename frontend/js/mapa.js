@@ -8,6 +8,10 @@ export const CAMADAS = {
 };
 const ATRIB = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 
+// crossOrigin: o tile vem com CORS, e o service worker consegue guardá-lo para usar sem internet
+// (uma resposta opaca não diz se deu certo e ocupa muito mais espaço no cache)
+const TILE = { maxZoom: 19, attribution: ATRIB, crossOrigin: true };
+
 const AZUL = "#2563EB";
 
 // interativo: arrastar e pinçar (corrida ao vivo).
@@ -29,13 +33,13 @@ export function criarMapa(el, { interativo = false } = {}) {
     fadeAnimation: true,
   });
   map.attributionControl.setPrefix(false);
-  map.camada = L.tileLayer(CAMADAS.padrao.url, { maxZoom: 19, attribution: ATRIB }).addTo(map);
+  map.camada = L.tileLayer(CAMADAS.padrao.url, TILE).addTo(map);
   return map;
 }
 
 export function trocarCamada(map, chave) {
   map.removeLayer(map.camada);
-  map.camada = L.tileLayer(CAMADAS[chave].url, { maxZoom: 19, attribution: ATRIB }).addTo(map);
+  map.camada = L.tileLayer(CAMADAS[chave].url, TILE).addTo(map);
   map.camada.bringToBack();
 }
 

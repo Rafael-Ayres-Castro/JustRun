@@ -5,8 +5,10 @@
     .venv/bin/python -m app.cli seed     # troca os dados do usuário local por um ano de treinos fictícios
     .venv/bin/python -m app.cli garmin-sync [dias]     # conecta com a GARMIN_API_KEY do .env e sincroniza
     .venv/bin/python -m app.cli importar ARQUIVO...    # importa FIT, GPX, TCX ou ZIP
+    .venv/bin/python -m app.cli pwa      # atualiza a versão e a lista de arquivos do frontend/sw.js
 
 Rode de dentro de backend/ (ou use --app-dir); reset e seed só funcionam no modo local.
+Depois de mudar qualquer arquivo de frontend/, rode o `pwa` (o test_pwa.py cobra).
 """
 
 import sys
@@ -116,8 +118,21 @@ def importar(*arquivos: str) -> None:
             print(f"{lido.nome}: {r.status}{f' ({r.motivo})' if r.motivo else ''}")
 
 
+def pwa() -> None:
+    from app import pwa as p
+
+    texto = p.gerar_sw()
+    if texto == p.SW.read_text(encoding="utf-8"):
+        print("sw.js já estava em dia")
+        return
+    p.SW.write_text(texto, encoding="utf-8")
+    nomes = p.arquivos()
+    print(f"sw.js atualizado: versão {p.versao(nomes)}, {len(nomes)} arquivos")
+
+
 if __name__ == "__main__":
-    comandos = {"status": status, "reset": reset, "seed": seed, "garmin-sync": garmin_sync, "importar": importar}
+    comandos = {"status": status, "reset": reset, "seed": seed, "garmin-sync": garmin_sync, "importar": importar,
+                "pwa": pwa}
     if len(sys.argv) < 2 or sys.argv[1] not in comandos:
         sys.exit(f"uso: python -m app.cli [{'|'.join(comandos)}]")
     comandos[sys.argv[1]](*sys.argv[2:])

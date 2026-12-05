@@ -4,7 +4,8 @@
 // guarda a sessão separada do Safari. O link do e-mail abre no Safari e loga lá, não no app.
 // Digitando o código no próprio app, a sessão fica no lugar certo.
 
-const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+// Versão fixa: o arquivo no jsDelivr é imutável, e o service worker o guarda para abrir sem internet
+const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
 
 export async function createAuth(cfg) {
   if (cfg.mode === "local") {
@@ -17,7 +18,7 @@ export async function createAuth(cfg) {
     };
   }
 
-  const { createClient } = await import(SUPABASE_JS);
+  const { createClient, isAuthRetryableFetchError } = await import(SUPABASE_JS);
   const sb = createClient(cfg.supabase_url, cfg.supabase_anon_key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
   });
@@ -25,8 +26,12 @@ export async function createAuth(cfg) {
   return {
     mode: "supabase",
     async getSession() {
-      const { data } = await sb.auth.getSession();
-      return data.session;
+      const { data, error } = await sb.auth.getSession();
+      if (data.session) return data.session;
+      // Sem internet o token vencido não renova, mas a sessão continua guardada: entra assim
+      // mesmo, e as telas mostram os dados que o service worker guardou
+      if (error && isAuthRetryableFetchError(error)) return { offline: true };
+      return null;
     },
     async getToken() {
       const { data } = await sb.auth.getSession();

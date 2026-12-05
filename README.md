@@ -9,6 +9,7 @@ App pessoal de corrida para iPhone: um PWA instalado na tela inicial, com treino
 | `supabase/migrations/` | Tabelas, RLS e trigger do Supabase |
 | `design/` | As 7 telas de referência (`*.dc.html`) |
 | `getGarminData.py` | Script avulso que lista atividades e salva trajetos GPX |
+| `render.yaml` | Blueprint do Render (deploy em um serviço só) |
 
 ## Dois modos de banco
 
@@ -56,6 +57,7 @@ Outros comandos, rodados a partir de `backend/`:
 ../.venv/bin/python -m app.cli seed    # troca os dados locais por treinos fictícios
 ../.venv/bin/python -m app.cli garmin-sync [dias]   # conecta com a GARMIN_API_KEY e sincroniza
 ../.venv/bin/python -m app.cli importar ARQUIVO...  # importa FIT, GPX, TCX ou ZIP
+../.venv/bin/python -m app.cli pwa     # atualiza a versão e a lista de arquivos do sw.js
 ```
 
 ## API
@@ -116,12 +118,77 @@ A Personal API não tem previsão de prova nem status de treino; a previsão con
    - `SUPABASE_URL` e `SUPABASE_ANON_KEY`;
    - `TOKEN_ENCRYPTION_KEY`.
 
+## App instalado e sem internet
+
+No iPhone, abra o endereço do app no Safari e use **Compartilhar > Adicionar à Tela de Início**. Ele abre em tela cheia, com o ícone do JustRun.
+
+- **Manifest:** `frontend/manifest.json`, com `display: standalone`. Os ícones ficam em `frontend/icones/`; o `apple-touch-icon.png` é o do iPhone.
+- **Service worker:** `frontend/sw.js`.
+  - **O app inteiro** (HTML, CSS, JS, fonte e Leaflet) é guardado na instalação. Sem internet, ele abre do mesmo jeito.
+  - **supabase-js:** a versão está fixa em `auth.js` e fica guardada depois da primeira vez.
+  - **Mapas:** os tiles já vistos ficam guardados, até 3000. Áreas novas não são baixadas de antemão, porque a política do OpenStreetMap proíbe.
+  - **Dados:** as telas pedem os dados à API primeiro. Se ela não responder em 3 s (sem sinal, ou o servidor gratuito acordando), aparecem os dados da última vez, e uma faixa no topo avisa: "Sem conexão · dados de 14:32". Quando a conexão volta, a faixa oferece "Atualizar".
+  - Salvar ou alterar alguma coisa exige internet. A corrida gravada sem sinal fica no aparelho e é salva sozinha quando a conexão volta, se a tela da corrida estiver aberta.
+- **Versão nova:** qualquer mudança em `frontend/` muda a versão do service worker. O app mostra "Nova versão do app · Atualizar" e só troca quando a pessoa toca. Ele confere se há versão nova ao voltar para o app, no máximo a cada 30 minutos.
+- **Depois de mudar o frontend:** rode `python -m app.cli pwa` em `backend/`. O comando grava no `sw.js` a versão e a lista de arquivos, e o `test_pwa.py` falha se isso ficar para trás. Em desenvolvimento, a API já serve o `sw.js` recalculado.
+- **Ao sair da conta,** os dados guardados da pessoa são apagados do aparelho.
+- **Ícones:** os PNG são gerados dos SVG de `frontend/icones/`:
+  ```bash
+  cd frontend/icones
+  rsvg-convert -w 192 -h 192 app.svg -o app-192.png
+  rsvg-convert -w 512 -h 512 app.svg -o app-512.png
+  rsvg-convert -w 512 -h 512 app-quadrado.svg -o app-mascaravel-512.png
+  rsvg-convert -w 180 -h 180 app-quadrado.svg -o apple-touch-icon.png
+  ```
+
+O service worker e a instalação exigem HTTPS. Em `http://127.0.0.1` também funcionam, mas não em `http://IP-DO-PC`.
+
 ## Deploy
 
-- **Frontend:** qualquer host estático com HTTPS, como Cloudflare Pages ou Netlify. Publique a pasta `frontend/` e ajuste `API_BASE` em `frontend/js/config.js`.
-- **Backend:** Render, Fly.io ou Railway, com
-  `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`.
-  Configure as mesmas variáveis do `.env`, mais `SERVE_FRONTEND=false` e `CORS_ORIGINS=https://seu-frontend`.
+O app precisa de HTTPS: sem ele, não há GPS, instalação nem service worker. Antes, faça os passos de [Usar com o Supabase](#usar-com-o-supabase).
+
+### Opção 1 (recomendada): um serviço só no Render
+
+A API também serve o frontend. Fica tudo na mesma origem, sem CORS e sem mexer no `config.js`.
+
+1. Em [render.com](https://render.com), escolha **New > Blueprint** e aponte para este repositório. O `render.yaml` cria o serviço `justrun`.
+2. Preencha as variáveis pedidas:
+   - `DATABASE_URL`, com a connection string do *Transaction pooler* do Supabase (porta 6543);
+   - `SUPABASE_URL` e `SUPABASE_ANON_KEY`;
+   - `TOKEN_ENCRYPTION_KEY`.
+3. Depois do primeiro deploy, copie a URL do serviço (`https://justrun-xxxx.onrender.com`). No Supabase, em **Authentication > URL Configuration**, use essa URL em *Site URL* e em *Redirect URLs*.
+4. Abra a URL no Safari do iPhone, entre com o código do e-mail e adicione à Tela de Início. No app instalado, entre de novo: ele guarda a sessão separada do Safari.
+
+No plano gratuito, o serviço dorme depois de 15 minutos sem uso e leva perto de um minuto para acordar. Enquanto isso, o app abre do cache e mostra os dados da última vez; quando a API responde, a faixa oferece "Atualizar".
+
+O `render.yaml` fixa o Python em 3.14.0 (`PYTHON_VERSION`). Para uma versão mais nova, troque o valor no Render.
+
+### Opção 2: frontend estático e backend separado
+
+- **Frontend:** em qualquer host estático com HTTPS, como Cloudflare Pages ou Netlify.
+  - Publique a pasta `frontend/` como está; não há etapa de build.
+  - Em `frontend/js/config.js`, troque `API_BASE` pela URL pública do backend. Depois rode `python -m app.cli pwa` e faça o commit, para o service worker ter a versão nova.
+- **Backend:** no Render (o mesmo `render.yaml`) ou no Fly.io.
+  - Use `SERVE_FRONTEND=false` e `CORS_ORIGINS=https://seu-frontend`.
+  - No Fly.io, `fly launch` detecta o FastAPI e gera o `Dockerfile`. O comando de início é `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8080 --proxy-headers --forwarded-allow-ips "*"`. Passe as variáveis com `fly secrets set`.
+  - Não coloque o `.env` nem `backend/data/` na imagem.
+- **Supabase:** use a URL do frontend em *Site URL* e em *Redirect URLs*.
+- **Garmin (OAuth):** `FRONTEND_URL` com a URL do frontend, para o login voltar ao app.
+
+### Variáveis no deploy
+
+| Variável | Valor |
+| --- | --- |
+| `JUSTRUN_MODE` | `supabase` |
+| `DATABASE_URL` | connection string do *Transaction pooler* |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | em **Project Settings > API** |
+| `TOKEN_ENCRYPTION_KEY` | chave Fernet; sem ela não dá para conectar o Garmin com chave pessoal |
+| `SERVE_FRONTEND` | `true` na opção 1, `false` na opção 2 |
+| `CORS_ORIGINS` | só na opção 2: a URL do frontend |
+| `FRONTEND_URL` | só na opção 2 |
+| `GARMIN_WEBHOOK_SECRET`, `GARMIN_OAUTH_*` | só com o OAuth oficial da Garmin |
+
+A `GARMIN_API_KEY` não vale no modo supabase: cada pessoa cola a própria chave no app.
 
 ## Andamento
 
@@ -129,4 +196,4 @@ A Personal API não tem previsão de prova nem status de treino; a previsão con
 - [x] Etapa 2: telas com dados mock
 - [x] Etapa 3: API real e corrida ao vivo
 - [x] Etapa 4: importação FIT, GPX e TCX e sincronização com o Garmin
-- [ ] Etapa 5: PWA offline
+- [x] Etapa 5: PWA offline (manifest, ícones, service worker e deploy)
