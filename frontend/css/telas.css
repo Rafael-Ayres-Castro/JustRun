@@ -236,6 +236,7 @@
 
 .splits { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .split-row { display: grid; grid-template-columns: 28px 1fr 44px 34px; align-items: center; gap: 10px; }
+.split-row.sem-fc { grid-template-columns: 28px 1fr 44px; }
 
 .zone-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
 .zone-list { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }

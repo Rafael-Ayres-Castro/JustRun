@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
@@ -5,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 RunType = Literal["regenerativo", "leve", "longao", "tempo", "intervalado", "prova"]
+Visibilidade = Literal["public", "followers", "private"]
 
 
 class AppConfig(BaseModel):
@@ -73,6 +75,8 @@ class RunPatch(_Entrada):
     run_type: RunType | None = None
     title: str | None = Field(None, max_length=120)
     avg_hr: int | None = Field(None, ge=20, le=250)
+    # nula = segue a padrão do perfil público
+    visibility: Visibilidade | None = None
 
     @field_validator("started_at")
     @classmethod
@@ -223,3 +227,34 @@ class GarminConectarIn(_Entrada):
         if not self.api_key and not self.usar_chave_do_servidor:
             raise ValueError("cole a chave da API pessoal do Garmin")
         return self
+
+
+# ---------------------------------------------------------------- social
+
+class PerfilPublicoPatch(_Entrada):
+    handle: str | None = Field(None, min_length=3, max_length=24)
+    display_name: str | None = Field(None, max_length=60)
+    bio: str | None = Field(None, max_length=160)
+    city: str | None = Field(None, max_length=60)
+    default_visibility: Visibilidade | None = None
+    approve_followers: bool | None = None
+    hide_route_ends: bool | None = None
+
+    @field_validator("handle")
+    @classmethod
+    def _handle(cls, v):
+        if v is None:
+            return v
+        v = v.lower().lstrip("@")
+        if not re.fullmatch(r"[a-z0-9_.]{3,24}", v):
+            raise ValueError("o @ usa de 3 a 24 letras sem acento, números, ponto ou _")
+        return v
+
+    @field_validator("display_name", "bio", "city")
+    @classmethod
+    def _vazio_e_nulo(cls, v):
+        return v or None
+
+
+class ComentarioIn(_Entrada):
+    texto: str = Field(min_length=1, max_length=500)

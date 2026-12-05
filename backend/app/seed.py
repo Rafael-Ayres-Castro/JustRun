@@ -1,5 +1,5 @@
 """Dados fictícios para testar o app: um ano de treinos, anotações, tênis, metas,
-treinos planejados, métricas de saúde e uma conexão com o Garmin.
+treinos planejados, métricas de saúde, uma conexão com o Garmin e amigos (seed_social.py).
 
 As datas são relativas a hoje, para a semana atual sempre ter treinos. O gerador usa
 uma semente fixa: rodar de novo no mesmo dia dá os mesmos dados.
@@ -262,6 +262,10 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
         last_sync_at=agora - timedelta(minutes=2), last_sync_status="ok",
     ))
 
+    # amigos fictícios, para o feed
+    from app import seed_social
+    social = seed_social.popular(conn, user_id, tz, hoje, [run for run, _ in lista[:5]])
+
     return {"runs": len(lista), "run_splits": sum(len(p) for _, p in lista), "run_notes": len(notas),
             "shoes": 2, "goals": 2, "planned_workouts": len(planos), "health_metrics": len(saude),
-            "garmin_connections": 1}
+            "garmin_connections": 1, **social}

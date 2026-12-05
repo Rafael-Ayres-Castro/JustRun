@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import pwa
 from app.config import REPO_ROOT, get_settings
-from app.routers import garmin, recursos, runs, system, telas
+from app.routers import garmin, recursos, runs, social, system, telas
 
 
 def create_app() -> FastAPI:
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(runs.router)
     app.include_router(recursos.router)
     app.include_router(telas.router)
+    app.include_router(social.router)
     app.include_router(garmin.router)
     app.include_router(garmin.webhooks)
 

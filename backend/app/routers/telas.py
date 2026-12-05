@@ -6,10 +6,13 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.engine import Connection
 
-from app import telas
+from app import social, telas
 from app.auth import CurrentUser, get_current_user
 from app.deps import get_conn, get_tz
 from app.repo import _comum as c
+from app.repo import notes as notes_repo
+from app.repo import planos
+from app.repo import profiles as profiles_repo
 
 router = APIRouter(prefix="/api/telas", tags=["telas"])
 
@@ -66,3 +69,12 @@ def garmin(ctx: telas.Ctx = Depends(get_ctx)):
 @router.get("/corrida")
 def corrida(ctx: telas.Ctx = Depends(get_ctx)):
     return telas.corrida(ctx)
+
+
+@router.get("/perfil")
+def perfil(ctx: telas.Ctx = Depends(get_ctx)):
+    sctx = social.Ctx(ctx.conn, ctx.user_id, ctx.tz)
+    meta = planos.meta_ativa(ctx.conn, ctx.user_id, "weekly_distance")
+    return social.meu_perfil(sctx, profiles_repo.get_or_create(ctx.conn, ctx.user_id),
+                             notes_repo.listar_tenis(ctx.conn, ctx.user_id), telas.meta_semanal_km(ctx),
+                             meta["id"] if meta else None)

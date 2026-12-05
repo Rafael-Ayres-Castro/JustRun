@@ -55,12 +55,12 @@ function resumoSync(r) {
 
 export async function garmin(root, ctx, _params, { sincronizarAoAbrir = false } = {}) {
   const g = await api("/api/telas/garmin", { signal: ctx.signal });
-  const conta = ctx.auth?.mode === "supabase"
-    ? `<p class="account muted rise" style="--i:6">Conectado como <b>${esc(ctx.me?.email ?? "")}</b> · <button type="button" class="inline-link" data-sair>Sair</button></p>`
-    : "";
-
   root.innerHTML = `
-    <main class="screen">
+    <main class="screen sem-tabs">
+      <nav class="nav-bar rise" style="--i:0">
+        <button type="button" class="round-btn press" data-voltar aria-label="Voltar">${icons.back({ size: 22 })}</button>
+        <span></span><span></span>
+      </nav>
       <header class="screen-header rise" style="--i:0;flex-direction:column;gap:4px">
         <h1 class="screen-title">Garmin</h1>
         <span class="muted" style="font-size:14px">Seus treinos chegam aqui segundos depois de salvos no relógio.</span>
@@ -68,10 +68,9 @@ export async function garmin(root, ctx, _params, { sincronizarAoAbrir = false } 
       ${g.conectado ? conectado(g) : desconectado()}
       ${importar(g.conectado ? 4 : 2)}
       ${g.conectado ? '<button type="button" class="btn-ghost-danger press rise" style="--i:5" data-desconectar>Desconectar Garmin</button>' : ""}
-      ${conta}
     </main>`;
 
-  root.querySelector("[data-sair]")?.addEventListener("click", () => ctx.auth.signOut());
+  root.querySelector("[data-voltar]").addEventListener("click", () => ctx.voltar("#/perfil"));
   ligarImportar(root, ctx);
 
   // Volta do login na Garmin (OAuth) com erro

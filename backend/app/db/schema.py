@@ -17,6 +17,7 @@ TS = sa.DateTime(timezone=True)
 
 RUN_TYPES = ("regenerativo", "leve", "longao", "tempo", "intervalado", "prova")
 RUN_SOURCES = ("manual", "gps", "garmin")
+VISIBILIDADES = ("public", "followers", "private")
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -45,6 +46,8 @@ profiles = sa.Table(
     sa.Column("weekly_goal_km", sa.Float),
     _now("created_at"),
     _now("updated_at"),
+    # migration 20261207000000
+    sa.Column("notifications_seen_at", TS),
 )
 
 shoes = sa.Table(
@@ -80,7 +83,10 @@ runs = sa.Table(
     sa.Column("garmin_activity_id", sa.BigInteger),
     _now("created_at"),
     _now("updated_at"),
+    # migration 20261207000000: nula = a padrão do perfil público
+    sa.Column("visibility", sa.Text),
     sa.UniqueConstraint("user_id", "garmin_activity_id"),
+    sa.CheckConstraint(f"visibility is null or {_in('visibility', VISIBILIDADES)}", name="runs_visibility_check"),
     sa.CheckConstraint(_in("run_type", RUN_TYPES), name="runs_run_type_check"),
     sa.CheckConstraint(_in("source", RUN_SOURCES), name="runs_source_check"),
     sa.CheckConstraint("distance_m >= 0", name="runs_distance_check"),
@@ -187,4 +193,50 @@ health_metrics = sa.Table(
     sa.Column("source", sa.Text, nullable=False, server_default="garmin"),
     _now("updated_at"),
     sa.UniqueConstraint("user_id", "day"),
+)
+
+
+# ---------------------------------------------------------------- social (migration 20261207000000)
+
+public_profiles = sa.Table(
+    "public_profiles", metadata,
+    sa.Column("user_id", sa.Uuid, primary_key=True),
+    sa.Column("handle", sa.Text, nullable=False, unique=True),
+    sa.Column("display_name", sa.Text),
+    sa.Column("bio", sa.Text),
+    sa.Column("city", sa.Text),
+    sa.Column("default_visibility", sa.Text, nullable=False, server_default="followers"),
+    sa.Column("approve_followers", sa.Boolean, nullable=False, server_default=sa.true()),
+    sa.Column("hide_route_ends", sa.Boolean, nullable=False, server_default=sa.true()),
+    _now("created_at"),
+    _now("updated_at"),
+    sa.CheckConstraint(_in("default_visibility", VISIBILIDADES), name="public_profiles_visibility_check"),
+)
+
+follows = sa.Table(
+    "follows", metadata,
+    sa.Column("follower_id", sa.Uuid, primary_key=True),
+    sa.Column("followee_id", sa.Uuid, primary_key=True),
+    sa.Column("status", sa.Text, nullable=False, server_default="pending"),
+    _now("created_at"),
+    sa.CheckConstraint("status in ('pending', 'accepted')", name="follows_status_check"),
+    sa.CheckConstraint("follower_id <> followee_id", name="follows_self_check"),
+    sa.Index("follows_followee_idx", "followee_id", "status"),
+)
+
+kudos = sa.Table(
+    "kudos", metadata,
+    sa.Column("run_id", sa.Uuid, sa.ForeignKey("runs.id", ondelete="CASCADE"), primary_key=True),
+    sa.Column("user_id", sa.Uuid, primary_key=True, index=True),
+    _now("created_at"),
+)
+
+comments = sa.Table(
+    "comments", metadata,
+    _id(),
+    sa.Column("run_id", sa.Uuid, sa.ForeignKey("runs.id", ondelete="CASCADE"), nullable=False),
+    _user_id(),
+    sa.Column("body", sa.Text, nullable=False),
+    _now("created_at"),
+    sa.Index("comments_run_idx", "run_id", "created_at"),
 )

@@ -9,6 +9,7 @@ import { icons } from "../icons.js";
 import { CAMADAS, criarMapa, marcadorPosicao, tracarRota, trocarCamada } from "../mapa.js";
 import { abrirFolha, fecharFolhas, toast } from "../ui.js";
 import { duracao, esc, km, ritmo } from "../util.js";
+import { alternarVoz, prepararVoz, vozDisponivel, vozLigada } from "../voz.js";
 import { botaoMapa } from "./partes.js";
 
 // Sem nenhuma posição conhecida, o mapa abre mostrando o Brasil inteiro
@@ -47,7 +48,10 @@ export async function corrida(root, ctx) {
       <div class="map-top">
         ${botaoMapa({ rotulo: "Voltar", icone: icons.back({ size: 22 }), attrs: "data-voltar" })}
         <div class="map-pill" data-gps role="status"><span class="dot" aria-hidden="true"></span><span data-gps-txt>Procurando GPS</span></div>
-        ${botaoMapa({ rotulo: "Camadas do mapa", icone: icons.layers({ size: 22 }), attrs: 'data-camadas aria-pressed="false"' })}
+        <div class="row" style="gap:8px">
+          ${vozDisponivel() ? botaoMapa({ rotulo: "Avisos de voz a cada km", icone: vozLigada() ? icons.sound({ size: 22 }) : icons.soundOff({ size: 22 }), attrs: `data-voz aria-pressed="${vozLigada()}"` }) : ""}
+          ${botaoMapa({ rotulo: "Camadas do mapa", icone: icons.layers({ size: 22 }), attrs: 'data-camadas aria-pressed="false"' })}
+        </div>
       </div>
 
       <section class="run-sheet" aria-label="Corrida">
@@ -101,6 +105,13 @@ export async function corrida(root, ctx) {
   // Segue o corredor, a menos que a pessoa tenha arrastado o mapa há pouco
   let arrastouEm = 0;
   map.on("dragstart", () => { arrastouEm = Date.now(); });
+
+  $("[data-voz]")?.addEventListener("click", (ev) => {
+    const ligada = alternarVoz();
+    ev.currentTarget.setAttribute("aria-pressed", String(ligada));
+    ev.currentTarget.innerHTML = ligada ? icons.sound({ size: 22 }) : icons.soundOff({ size: 22 });
+    toast(ligada ? "Avisos de voz ligados" : "Avisos de voz desligados");
+  });
 
   let camada = "padrao";
   $("[data-camadas]").addEventListener("click", (ev) => {
@@ -253,6 +264,7 @@ export async function corrida(root, ctx) {
         toast("Permita o acesso à localização para gravar a corrida.");
         return;
       }
+      prepararVoz(); // o iOS só libera a fala depois de um toque
       gps.iniciar(cfg());
     } else if (e === "correndo") gps.pausar();
     else if (e === "pausada") gps.retomar();

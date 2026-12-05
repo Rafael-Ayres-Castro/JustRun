@@ -1,23 +1,32 @@
 // Detalhe do treino (#/treino/:id): mapa, estatísticas, parciais, zonas de FC,
 // comparação com o treino anterior parecido e anotações.
 import { ApiError, api } from "../api.js";
+import { compartilharImagem, gerarCartao } from "../cartao.js";
 import { CORES_ZONAS } from "../dominio.js";
 import { icons, statIcons } from "../icons.js";
 import { criarMapa, marcadoresKm, tracarRota } from "../mapa.js";
 import { decode } from "../polyline.js";
-import { toast } from "../ui.js";
+import { VIS, ligarCurtidas, ligarSecaoSocial, secaoSocial } from "../social.js";
+import { abrirFolha, ligarSegmentado, segmentado, toast } from "../ui.js";
 import { DIAS, diaMes, duracao, esc, hora, km, num, ritmo } from "../util.js";
 import { botaoMapa, naoEncontrado, stat } from "./partes.js";
 
 export async function treino(root, ctx, [id]) {
   let r;
+  // Curtidas, comentários e visibilidade vêm da API social; se ela falhar, o detalhe abre sem eles
+  const pedidoSocial = api(`/api/social/corridas/${encodeURIComponent(id)}`, { signal: ctx.signal }).catch((e) => {
+    if (e.name === "AbortError") throw e;
+    return null;
+  });
   try {
     r = await api(`/api/telas/treino/${encodeURIComponent(id)}`, { signal: ctx.signal });
   } catch (e) {
+    pedidoSocial.catch(() => {});
     if (!(e instanceof ApiError && e.status === 404)) throw e;
     root.innerHTML = naoEncontrado("Esse treino não existe ou foi apagado.");
     return;
   }
+  const soc = await pedidoSocial;
   const percurso = r.percurso ? decode(r.percurso) : null;
 
   const quando = `${DIAS[r.started_at.getDay()]}, ${diaMes(r.started_at)} · ${hora(r.started_at)}`;
@@ -54,11 +63,18 @@ export async function treino(root, ctx, [id]) {
         ${parciais(r.splits)}
         ${zonas(r.zonas, r.max_hr)}
         ${anotacoes(r)}
+        ${soc ? visibilidade(soc) : ""}
+        ${soc ? secaoSocial(soc) : ""}
       </div>
     </main>`;
 
   root.querySelector("[data-voltar]").addEventListener("click", () => ctx.voltar("#/treinos"));
   root.querySelector("[data-compartilhar]").addEventListener("click", () => compartilhar(r));
+  if (soc) {
+    ligarCurtidas(root);
+    ligarSecaoSocial(root, r.id);
+    ligarVisibilidade(root, r.id);
+  }
 
   let map = null;
   const el = root.querySelector("[data-mapa]");
@@ -84,15 +100,78 @@ function estatisticas(r) {
   ].filter(([, v]) => v != null).map(([i, v, l]) => stat(i, v, l)).join("");
 }
 
+// Folha com a imagem pronta para stories (gerada no aparelho) e a opção de copiar o resumo
 async function compartilhar(r) {
   const texto = `${r.title}: ${km(r.distance_m)} km em ${duracao(r.duration_s)} (${ritmo(r.avg_pace_s_per_km)}/km)`;
+  const f = abrirFolha({
+    rotulo: "Compartilhar treino",
+    html: `
+      <h2>Compartilhar</h2>
+      <div class="cartao-previa" data-previa><span class="spinner" aria-hidden="true"></span></div>
+      <button type="button" class="btn press" data-imagem disabled>${icons.image({ size: 20 })}Compartilhar imagem</button>
+      <button type="button" class="btn-link press" data-texto>${icons.copy({ size: 18 })}&nbsp;Copiar resumo</button>`,
+  });
+  let blob = null, url = null;
   try {
-    if (navigator.share) return await navigator.share({ title: r.title, text: texto });
-    await navigator.clipboard.writeText(texto);
-    toast("Resumo copiado.");
-  } catch (e) {
-    if (e?.name !== "AbortError") toast("Não foi possível compartilhar.");
+    blob = await gerarCartao(r);
+    url = URL.createObjectURL(blob);
+    f.el.querySelector("[data-previa]").innerHTML = `<img src="${url}" alt="Imagem do treino: ${esc(texto)}">`;
+    f.el.querySelector("[data-imagem]").disabled = false;
+  } catch {
+    f.el.querySelector("[data-previa]").innerHTML = '<p class="muted">Não foi possível gerar a imagem.</p>';
   }
+  f.el.querySelector("[data-imagem]").addEventListener("click", async () => {
+    try {
+      const como = await compartilharImagem(blob, `justrun-${r.started_at.toISOString().slice(0, 10)}.png`, r.title);
+      if (como === "baixado") toast("Imagem salva.");
+      f.fechar();
+    } catch (e) {
+      if (e?.name !== "AbortError") toast("Não foi possível compartilhar.");
+    }
+  });
+  f.el.querySelector("[data-texto]").addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(texto);
+      else if (navigator.share) await navigator.share({ title: r.title, text: texto });
+      toast("Resumo copiado.");
+      f.fechar();
+    } catch (e) {
+      if (e?.name !== "AbortError") toast("Não foi possível copiar.");
+    }
+  });
+  // a URL da imagem vale enquanto a folha está aberta
+  const obs = new MutationObserver(() => {
+    if (!f.el.isConnected) {
+      if (url) URL.revokeObjectURL(url);
+      obs.disconnect();
+    }
+  });
+  obs.observe(document.body, { childList: true });
+}
+
+// ---------------------------------------------------------------- quem pode ver
+
+function visibilidade(soc) {
+  const opcoes = ["public", "followers", "private"].map((v) => ({ valor: v, texto: VIS[v].texto }));
+  return `
+    <section class="card" style="gap:10px" aria-label="Quem pode ver este treino">
+      <div class="row-between"><h2>Quem pode ver</h2>${soc.visibilidade_propria ? "" : '<span class="muted" style="font-size:12px">padrão do perfil</span>'}</div>
+      ${segmentado({ rotulo: "Quem pode ver este treino", opcoes, atual: soc.visibilidade })}
+    </section>`;
+}
+
+function ligarVisibilidade(root, id) {
+  const seg = root.querySelector("[aria-label='Quem pode ver este treino'] .seg");
+  if (!seg) return;
+  ligarSegmentado(seg, async (v) => {
+    try {
+      await api(`/api/runs/${encodeURIComponent(id)}`, { method: "PATCH", body: { visibility: v } });
+      seg.parentElement.querySelector(".row-between .muted")?.remove();
+      toast(v === "private" ? "Só você vê este treino." : v === "public" ? "Todos podem ver este treino." : "Só seus seguidores veem este treino.");
+    } catch {
+      toast("Não foi possível mudar. Tente de novo.");
+    }
+  });
 }
 
 function comparacao(c) {
@@ -109,23 +188,24 @@ function comparacao(c) {
 
 const RAMPA = ["#BFD3FB", "#7FA6F5", "#2563EB", "#1E40AF"];
 
-function parciais(splits) {
+export function parciais(splits) {
   if (!splits?.length) return "";
   const paces = splits.map((s) => s.duration_s / (s.distance_m / 1000));
   const lento = Math.max(...paces), rapido = Math.min(...paces);
   const faixa = lento - rapido || 1;
   const inteiros = splits.filter((s) => s.distance_m >= 999);
+  const comFc = splits.some((s) => s.avg_hr != null); // treino de outra pessoa vem sem FC
   const melhor = inteiros.length ? splits.indexOf(inteiros.reduce((a, s) => (s.duration_s < a.duration_s ? s : a))) : -1;
   const linhas = splits.map((s, i) => {
     const t = (lento - paces[i]) / faixa; // 0 = mais lento, 1 = mais rápido
     const cor = RAMPA[t < 0.2 ? 0 : t < 0.45 ? 1 : t < 0.85 ? 2 : 3];
     const rot = s.distance_m >= 999 ? s.split_index : num(s.distance_m / 1000, 2);
     return `
-      <div class="split-row">
+      <div class="split-row${comFc ? "" : " sem-fc"}">
         <span class="${i === melhor ? "forte" : "muted"}">${rot}</span>
         <div class="split" style="width:${(62 + t * 33).toFixed(0)}%;background:${cor};animation-delay:${i * 40}ms"></div>
         <span class="num forte">${ritmo(paces[i])}</span>
-        <span class="num muted">${s.avg_hr ?? "—"}</span>
+        ${comFc ? `<span class="num muted">${s.avg_hr ?? "—"}</span>` : ""}
       </div>`;
   }).join("");
 
@@ -142,7 +222,7 @@ function parciais(splits) {
 
   return `
     <section class="card" style="gap:12px" aria-label="Parciais por km">
-      <div class="row-between" style="align-items:baseline"><h2>Parciais por km</h2><span class="muted" style="font-size:12px">ritmo · FC</span></div>
+      <div class="row-between" style="align-items:baseline"><h2>Parciais por km</h2><span class="muted" style="font-size:12px">${comFc ? "ritmo · FC" : "ritmo"}</span></div>
       <div class="splits">${linhas}</div>
       <span class="muted" style="font-size:12px">${nota}</span>
     </section>`;

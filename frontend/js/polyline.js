@@ -69,3 +69,19 @@ export function svgPath(pts, lado = 36, margem = 5) {
   const ox = (lado - (maxX - minX) * escala) / 2, oy = (lado - (maxY - minY) * escala) / 2;
   return xy.map(([x, y], i) => `${i ? "L" : "M"}${(ox + (x - minX) * escala).toFixed(1)} ${(oy + (y - minY) * escala).toFixed(1)}`).join(" ");
 }
+
+// Miniatura num retângulo (cards do feed e imagem para compartilhar): mesma escala nos dois eixos,
+// centralizada. Devolve os pontos já em coordenadas do retângulo.
+export function projetar(pts, largura, altura, margem = 12) {
+  if (!pts?.length) return [];
+  const k = Math.cos(pts[0][0] * RAD);
+  const xy = pts.map(([la, ln]) => [ln * k, -la]);
+  const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const escala = Math.min((largura - margem * 2) / Math.max(maxX - minX, 1e-9), (altura - margem * 2) / Math.max(maxY - minY, 1e-9));
+  const ox = (largura - (maxX - minX) * escala) / 2, oy = (altura - (maxY - minY) * escala) / 2;
+  return xy.map(([x, y]) => [ox + (x - minX) * escala, oy + (y - minY) * escala]);
+}
+
+export const svgPathRet = (pts, largura, altura, margem) =>
+  projetar(pts, largura, altura, margem).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");

@@ -26,6 +26,25 @@ def _sqlite_pragmas(dbapi_conn, _record):
     cur.close()
 
 
+def _completar_sqlite(engine: Engine) -> None:
+    """create_all não mexe em tabela que já existe: colunas e índices novos entram aqui.
+
+    As colunas que as migrations acrescentam (alter table ... add column) são todas anuláveis,
+    então um ADD COLUMN simples basta. As restrições delas valem pelo Postgres e pelo backend.
+    """
+    insp = sa.inspect(engine)
+    with engine.begin() as conn:
+        for tabela in metadata.tables.values():
+            existentes = {c["name"] for c in insp.get_columns(tabela.name)}
+            for col in tabela.columns:
+                if col.name not in existentes:
+                    tipo = col.type.compile(dialect=engine.dialect)
+                    conn.execute(sa.text(f'alter table "{tabela.name}" add column "{col.name}" {tipo}'))
+    for tabela in metadata.tables.values():
+        for indice in tabela.indexes:
+            indice.create(engine, checkfirst=True)
+
+
 def create_db_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
         if url.startswith("sqlite:///") and ":memory:" not in url:
@@ -33,10 +52,7 @@ def create_db_engine(url: str) -> Engine:
         engine = sa.create_engine(url, connect_args={"check_same_thread": False})
         sa.event.listen(engine, "connect", _sqlite_pragmas)
         metadata.create_all(engine)
-        # create_all não mexe em tabela que já existe: índices novos entram aqui
-        for tabela in metadata.tables.values():
-            for indice in tabela.indexes:
-                indice.create(engine, checkfirst=True)
+        _completar_sqlite(engine)
         return engine
     # prepare_threshold=None: o pooler do Supabase (modo transação) não aceita prepared statements
     return sa.create_engine(url, pool_pre_ping=True, connect_args={"prepare_threshold": None})

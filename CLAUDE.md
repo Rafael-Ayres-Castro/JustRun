@@ -75,6 +75,7 @@ Trabalhe por etapas. Ao fim de cada uma:
    - `tests/test_schema_parity.py` falha se os dois divergirem. Toda migration nova precisa ser espelhada no `schema.py`.
 3. **Tabelas:**
    - `profiles`, `shoes`, `runs`, `run_splits`, `run_notes`, `goals`, `planned_workouts`, `garmin_connections`, `health_metrics`.
+   - Social (etapa 6): `public_profiles`, `follows`, `kudos`, `comments`; `runs.visibility` e `profiles.notifications_seen_at`.
    - O km acumulado do tênis não é coluna: é `initial_km` + soma das corridas anotadas com ele.
    - `runs`: `unique(user_id, garmin_activity_id)`; `run_type` em regenerativo, leve, longao, tempo, intervalado, prova; `source` em manual, gps, garmin.
    - Todas as consultas no backend filtram por `user_id` explicitamente, porque o SQLite não tem RLS.
@@ -237,9 +238,32 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Deploy:** `render.yaml` cria um serviço só (API + frontend, `SERVE_FRONTEND=true`, `--proxy-headers`). O README cobre também o frontend estático com o backend no Render ou no Fly.
 - **Testes:** 82 no total (8 em `test_pwa.py`). O offline foi testado no Chromium headless com `context.set_offline()`: o app abre do cache, os tiles aparecem e a troca de versão funciona.
 
+### Etapa 6: CONCLUÍDA
+
+- **Migration** `20261207000000_social.sql`, espelhada no `schema.py`:
+  - `public_profiles` (`handle` único, `^[a-z0-9_.]{3,24}$`, nome, bio, cidade, `default_visibility`, `approve_followers`, `hide_route_ends`);
+  - `follows` (`pending`/`accepted`), `kudos`, `comments` (1 a 500 caracteres);
+  - `runs.visibility` (`public`, `followers`, `private`; nulo = padrão do perfil) e `profiles.notifications_seen_at`.
+  - No SQLite, `_completar_sqlite` (em `db/engine.py`) acrescenta colunas novas a bancos já existentes.
+- **Quem vê o quê** (`repo/social.py`): o dono vê tudo; os outros veem um treino se a visibilidade efetiva (`coalesce(runs.visibility, default_visibility, 'followers')`) for pública, ou "seguidores" com o follow aceito. Treino escondido responde 404.
+  - As rotas `/api/social/*` usam `system_transaction` (precisam ler dados de outras pessoas), então essa regra fica no código e é testada.
+  - Os outros nunca recebem FC (média nem das parciais): é dado de saúde.
+  - Com `hide_route_ends` (padrão ligado), o percurso mostrado aos outros perde 200 m no início e no fim (`calc/geo.aparar_pontas`); um percurso curto demais sai sem mapa.
+- **Seguir:** com `approve_followers` ligado o pedido fica pendente; desligar aceita os pendentes. Seguir a si mesmo dá 422; handle repetido dá 409.
+- **Conquistas** em `calc/conquistas.py`: sequência de semanas (atual, recorde, em risco), 16 medalhas com progresso e o desafio do mês (meta = 110% da média dos 3 meses anteriores, arredondada para cima em dezenas, mínimo de 40 km).
+- **Telas e navegação:**
+  - A aba **Amigos** substituiu a aba Garmin. Ela tem busca, sino com contador, pedidos, ranking da semana (eu + quem sigo), sugestões e o feed com rolagem infinita (15 por página, cursor `antes`).
+  - Novas telas empilhadas: `#/perfil` (o avatar na Hoje abre), `#/pessoa/:handle`, `#/atividade/:id` (treino de outra pessoa; o meu redireciona para `#/treino/:id`), `#/buscar`, `#/notificacoes`. `#/garmin` virou tela empilhada, aberta pelo Perfil.
+  - **Perfil:** totais, sequência, desafio do mês, conquistas (folha com detalhes), garagem de tênis (adicionar, editar, aposentar, apagar), privacidade, FC máx. e meta semanal. O "Sair" do modo supabase mudou do Garmin para o Perfil.
+  - **Treino:** "Quem pode ver" (segmentado) e a seção de curtidas e comentários. O dono pode apagar qualquer comentário; cada pessoa, os seus.
+  - **Compartilhar** (`js/cartao.js`): imagem 1080×1920 desenhada em `<canvas>` (percurso, distância, tempo, ritmo), enviada por `navigator.share({files})` ou baixada; também "Copiar resumo".
+- **Avisos de voz** (`js/voz.js`, `speechSynthesis` em pt-BR): a cada km o ritmo dele e o tempo total, mais pausa, retomada e fim. Ligado por padrão, com botão no mapa da corrida. O iOS só fala depois de um toque, então o play chama `prepararVoz()`.
+- **Seed:** `app/seed_social.py` cria 6 pessoas fictícias (amigos, um pedido pendente e uma sugestão), cerca de 77 corridas delas, curtidas e comentários. Meu handle é `corredor`.
+- **Testes:** 92 no total (`tests/test_social.py` com 10).
+
 ### Próxima etapa
 
-- Nenhuma definida. Ficaram para depois: enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
+- Nenhuma definida. Ficaram para depois: grupos e desafios entre amigos, telas para planejar treinos, enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
 
 ## Cuidados no ambiente
 

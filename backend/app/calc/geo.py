@@ -110,3 +110,33 @@ def simplificar(pts: Sequence[Ponto], tolerancia_m: float) -> list[Ponto]:
             pilha.append((ini, idx))
             pilha.append((idx, fim))
     return [p for p, m in zip(pts, manter) if m]
+
+
+# ---------------------------------------------------------------- privacidade
+
+ZONA_PRIVADA_M = 200.0
+
+
+def _ate(pts: Sequence[Ponto], metros: float) -> tuple[int, Ponto]:
+    """Índice do primeiro ponto depois de `metros` e o ponto exato onde essa distância cai."""
+    acc = 0.0
+    for i in range(1, len(pts)):
+        d = haversine(pts[i - 1], pts[i])
+        if acc + d >= metros:
+            t = (metros - acc) / d if d else 0.0
+            a, b = pts[i - 1], pts[i]
+            return i, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+        acc += d
+    return len(pts), pts[-1]
+
+
+def aparar_pontas(pts: Sequence[Ponto], metros: float = ZONA_PRIVADA_M) -> list[Ponto] | None:
+    """Tira os primeiros e os últimos `metros` do percurso: quem vê a corrida de outra pessoa
+    não descobre onde ela mora. Percurso curto demais para sobrar algo útil: None."""
+    pts = list(pts)
+    if len(pts) < 2 or comprimento(pts) <= 2 * metros + 200:
+        return None
+    i, inicio = _ate(pts, metros)
+    j, fim = _ate(pts[::-1], metros)
+    meio = pts[i:len(pts) - j]
+    return [inicio, *meio, fim]

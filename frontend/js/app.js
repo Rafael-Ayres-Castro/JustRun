@@ -3,12 +3,19 @@ import { createAuth } from "./auth.js";
 import { continuarSeGravando, corridaAtiva } from "./gps.js";
 import { esquecerDados, guardarCdn, iniciarPwa, quandoAssumir } from "./pwa.js";
 import { fecharFolhas } from "./ui.js";
+import "./voz.js"; // avisos de voz da corrida: ouvem o GPS desde o boot
+import { amigos } from "./views/amigos.js";
 import { anotar } from "./views/anotar.js";
+import { atividade } from "./views/atividade.js";
+import { buscar } from "./views/buscar.js";
 import { corrida } from "./views/corrida.js";
 import { evolucao } from "./views/evolucao.js";
 import { garmin } from "./views/garmin.js";
 import { hoje } from "./views/hoje.js";
 import { renderLogin } from "./views/login.js";
+import { notificacoes } from "./views/notificacoes.js";
+import { perfil } from "./views/perfil.js";
+import { pessoa } from "./views/pessoa.js";
 import { treino } from "./views/treino.js";
 import { treinos } from "./views/treinos.js";
 
@@ -23,7 +30,13 @@ const ROUTES = {
   hoje: { view: hoje, aba: "hoje", tabs: true },
   treinos: { view: treinos, aba: "treinos", tabs: true },
   evolucao: { view: evolucao, aba: "evolucao", tabs: true },
-  garmin: { view: garmin, aba: "garmin", tabs: true },
+  amigos: { view: amigos, aba: "amigos", tabs: true },
+  garmin: { view: garmin, tabs: false },
+  perfil: { view: perfil, tabs: false },
+  pessoa: { view: pessoa, tabs: false }, // #/pessoa/:handle
+  atividade: { view: atividade, tabs: false }, // #/atividade/:id (treino de outra pessoa)
+  buscar: { view: buscar, tabs: false },
+  notificacoes: { view: notificacoes, tabs: false },
   corrida: { view: corrida, tabs: false },
   treino: { view: treino, tabs: false }, // #/treino/:id
   anotar: { view: anotar, tabs: false }, // #/anotar/:id ou #/anotar/novo
@@ -46,6 +59,10 @@ const ctx = {
   trocar(hash) {
     substituindo = true;
     location.replace(hash);
+  },
+  // O perfil mudou (nome): Hoje cumprimenta pelo nome novo
+  async atualizarMe() {
+    ctx.me = await api("/api/me");
   },
   // Monta a tela atual de novo (chegaram dados novos), sem perder a rolagem
   async recarregar() {

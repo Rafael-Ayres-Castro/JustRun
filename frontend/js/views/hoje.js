@@ -7,6 +7,7 @@ import { criarMapa, tracarRota } from "../mapa.js";
 import { decode } from "../polyline.js";
 import { toast } from "../ui.js";
 import { DIAS, dataLonga, duracao, esc, haQuanto, hora, km, num, ritmo, saudacao } from "../util.js";
+import { avatar } from "../social.js";
 import { stat } from "./partes.js";
 
 export async function hoje(root, ctx) {
@@ -24,9 +25,12 @@ export async function hoje(root, ctx) {
           <span class="date-line">${esc(dataLonga())}</span>
           <h1 class="screen-title" style="font-size:30px">${esc(saudacao())}${esc(nome)}</h1>
         </div>
-        <a href="#/garmin" class="pill press"
-          aria-label="${g.conectado ? `Garmin sincronizado ${g.ultima_sync ? esc(haQuanto(g.ultima_sync)) : ""}` : "Garmin desconectado"}">
-          <span class="dot${g.conectado ? "" : " off"}" aria-hidden="true"></span>Garmin</a>
+        <div class="row" style="gap:8px;flex-shrink:0">
+          <a href="#/garmin" class="pill press"
+            aria-label="${g.conectado ? `Garmin sincronizado ${g.ultima_sync ? esc(haQuanto(g.ultima_sync)) : ""}` : "Garmin desconectado"}">
+            <span class="dot${g.conectado ? "" : " off"}" aria-hidden="true"></span>Garmin</a>
+          <a href="#/perfil" class="av-btn press" aria-label="Seu perfil">${me?.display_name ? avatar({ id: me.id, nome: me.display_name }, 36) : icons.user({ size: 20 })}</a>
+        </div>
       </header>
       ${aoVivo ? emAndamento(aoVivo) : ""}
       ${semana(d.semana)}

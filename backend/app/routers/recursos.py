@@ -12,6 +12,7 @@ from app.repo import _comum as c
 from app.repo import notes as notes_repo
 from app.repo import planos
 from app.repo import profiles as profiles_repo
+from app.repo import social as social_repo
 from app.schemas import GoalIn, GoalPatch, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn, ShoePatch
 
 router = APIRouter(prefix="/api")
@@ -35,7 +36,11 @@ def _ou_404(v, oque: str):
 @router.patch("/me", tags=["perfil"])
 def atualizar_perfil(dados: ProfilePatch, user: CurrentUser = Depends(get_current_user),
                      conn: Connection = Depends(get_conn, scope="function")):
-    return profiles_repo.atualizar(conn, user.id, dados.model_dump(exclude_unset=True)) | {"email": user.email}
+    campos = dados.model_dump(exclude_unset=True)
+    p = profiles_repo.atualizar(conn, user.id, campos)
+    if "display_name" in campos:  # o nome do perfil público acompanha
+        social_repo.atualizar_perfil_publico(conn, user.id, {"display_name": campos["display_name"]})
+    return p | {"email": user.email}
 
 
 # ---------------------------------------------------------------- tênis

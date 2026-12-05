@@ -122,7 +122,7 @@ def _meta_prova(ctx: Ctx, rs: list[dict]) -> dict | None:
     }
 
 
-def _meta_semanal_km(ctx: Ctx) -> float | None:
+def meta_semanal_km(ctx: Ctx) -> float | None:
     g = planos.meta_ativa(ctx.conn, ctx.user_id, "weekly_distance")
     if g:
         return g["weekly_km"]
@@ -176,7 +176,7 @@ def hoje(ctx: Ctx) -> dict:
     return {
         "semana": {
             "km": sum(r["distance_m"] for r in da_semana) / 1000,
-            "meta_km": _meta_semanal_km(ctx),
+            "meta_km": meta_semanal_km(ctx),
             "feitos": len(da_semana), "total": len(da_semana) + len(na_semana),
             "segmentos": [r["distance_m"] / 1000 for r in da_semana],
             "dias": dias,
