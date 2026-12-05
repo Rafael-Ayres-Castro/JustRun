@@ -131,6 +131,63 @@ def melhor_trecho(parciais: Sequence[dict], distancia_m: float) -> float | None:
     return melhor * (distancia_m / L)
 
 
+# ---------------------------------------------------------------- amostras do relógio (FC, altitude)
+
+def media_no_intervalo(amostras: Sequence[tuple[float, float]], t0: float, t1: float) -> float | None:
+    """Média ponderada pelo tempo entre t0 e t1. Cada amostra (t, valor) vale até a próxima."""
+    soma = peso = 0.0
+    for (ta, v), (tb, _) in zip(amostras, amostras[1:]):
+        if v is None:
+            continue
+        a, b = max(ta, t0), min(tb, t1)
+        if b > a:
+            soma += v * (b - a)
+            peso += b - a
+    return soma / peso if peso else None
+
+
+def valor_em(amostras: Sequence[tuple[float, float]], t: float) -> float | None:
+    """Interpolação linear da série (t, valor) no instante t."""
+    if not amostras:
+        return None
+    ts = [a[0] for a in amostras]
+    i = bisect.bisect_left(ts, t)
+    if i <= 0:
+        return amostras[0][1]
+    if i >= len(amostras):
+        return amostras[-1][1]
+    (ta, va), (tb, vb) = amostras[i - 1], amostras[i]
+    return va if tb == ta else va + (vb - va) * (t - ta) / (tb - ta)
+
+
+def subida(amostras: Sequence[tuple[float, float]], histerese_m: float = 3.0) -> float | None:
+    """Ganho de elevação acumulado, ignorando oscilações menores que a histerese (ruído)."""
+    if len(amostras) < 2:
+        return None
+    total, base = 0.0, amostras[0][1]
+    for _, alt in amostras[1:]:
+        if alt - base >= histerese_m:
+            total += alt - base
+            base = alt
+        elif alt < base:
+            base = alt
+    return total
+
+
+def completar_parciais(parciais: Sequence[dict], t0: float, fc: Sequence[tuple[float, float]],
+                       alt: Sequence[tuple[float, float]]) -> list[dict]:
+    """Acrescenta FC média e variação de altitude a cada parcial (que começa em t0)."""
+    out, t = [], t0
+    for p in parciais:
+        fim = t + p["duration_s"]
+        hr = media_no_intervalo(fc, t, fim) if fc else None
+        a0, a1 = (valor_em(alt, t), valor_em(alt, fim)) if alt else (None, None)
+        out.append(p | {"avg_hr": round(hr) if hr else None,
+                        "elevation_change_m": round(a1 - a0, 1) if a0 is not None and a1 is not None else None})
+        t = fim
+    return out
+
+
 def parciais_ou_inteira(run: dict, parciais: Sequence[dict]) -> list[dict]:
     """As parciais da corrida, ou a corrida inteira como um trecho só (treino manual)."""
     if parciais:

@@ -36,6 +36,20 @@ class Settings(BaseSettings):
     # Fuso padrão quando o app não manda o cabeçalho X-Timezone
     default_timezone: str = "America/Sao_Paulo"
 
+    # Garmin: chave da Personal API. Só vale no modo local (no Supabase cada usuário cola a
+    # própria chave no app, e ela fica criptografada no banco).
+    garmin_api_key: str = ""
+    # OAuth oficial (programa de desenvolvedores da Garmin). Sem client id, só o modo mock.
+    garmin_oauth_client_id: str = ""
+    garmin_oauth_client_secret: str = ""
+    garmin_oauth_redirect_uri: str = ""
+    # mock: o "login na Garmin" volta direto para o app, e os dados chegam pelo webhook
+    garmin_oauth_mock: bool = False
+    # Segredo que a Garmin manda na URL do webhook (?token=...). Sem ele, o webhook recusa tudo.
+    garmin_webhook_secret: str = ""
+    # Para onde o navegador volta depois do login na Garmin
+    frontend_url: str = "/"
+
     @model_validator(mode="after")
     def _validar(self):
         if self.justrun_mode == "local":
@@ -56,6 +70,16 @@ class Settings(BaseSettings):
     @property
     def is_local(self) -> bool:
         return self.justrun_mode == "local"
+
+    @property
+    def garmin_chave_do_servidor(self) -> str:
+        """A chave do .env, se puder ser usada (só no modo local: o servidor é do próprio dono)."""
+        k = self.garmin_api_key.strip()
+        return k if self.is_local and k and k != "coloque_sua_chave_aqui" else ""
+
+    @property
+    def garmin_oauth_disponivel(self) -> bool:
+        return self.garmin_oauth_mock or bool(self.garmin_oauth_client_id)
 
     @property
     def cors_origin_list(self) -> list[str]:

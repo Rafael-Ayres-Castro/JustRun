@@ -194,7 +194,8 @@ def test_telas_com_seed(semeado):
     assert g["conectado"] and g["recebidos"]
     assert c.patch("/api/garmin/opcoes", json={"opcoes": {"live": True}}).json()["live"] is True
     assert c.patch("/api/garmin/opcoes", json={"opcoes": {"outra": True}}).status_code == 422
-    assert c.post("/api/garmin/sync").status_code == 501
+    # a conexão do seed usa a chave do .env, que nos testes não existe
+    assert c.post("/api/garmin/sync").status_code == 422
     assert c.delete("/api/garmin").status_code == 204
     assert c.get("/api/telas/garmin", headers=H).json()["conectado"] is False
 

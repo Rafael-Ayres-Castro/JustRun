@@ -1,4 +1,4 @@
-"""Perfil, tênis, metas, treinos planejados e opções do Garmin."""
+"""Perfil, tênis, metas e treinos planejados. O Garmin fica em routers/garmin.py."""
 
 import uuid
 
@@ -12,8 +12,7 @@ from app.repo import _comum as c
 from app.repo import notes as notes_repo
 from app.repo import planos
 from app.repo import profiles as profiles_repo
-from app.schemas import (GarminOpcoesIn, GoalIn, GoalPatch, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn,
-                         ShoePatch)
+from app.schemas import GoalIn, GoalPatch, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn, ShoePatch
 
 router = APIRouter(prefix="/api")
 
@@ -112,23 +111,3 @@ def atualizar_planejado(planned_id: str, dados: PlannedPatch, user: CurrentUser 
 def apagar_planejado(planned_id: str, user: CurrentUser = Depends(get_current_user),
                      conn: Connection = Depends(get_conn, scope="function")):
     _ou_404(c.apagar(conn, planned_workouts, user.id, _id(planned_id, "Treino planejado")), "Treino planejado")
-
-
-# ---------------------------------------------------------------- Garmin (a sincronização chega na etapa 4)
-
-@router.patch("/garmin/opcoes", tags=["garmin"])
-def opcoes_garmin(dados: GarminOpcoesIn, user: CurrentUser = Depends(get_current_user),
-                  conn: Connection = Depends(get_conn, scope="function")):
-    g = planos.salvar_opcoes_garmin(conn, user.id, dados.opcoes)
-    return _ou_404(g, "Conexão com o Garmin")["settings"]["opcoes"]
-
-
-@router.delete("/garmin", status_code=204, tags=["garmin"])
-def desconectar_garmin(user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_conn, scope="function")):
-    _ou_404(planos.desconectar_garmin(conn, user.id), "Conexão com o Garmin")
-
-
-@router.post("/garmin/conectar", tags=["garmin"])
-@router.post("/garmin/sync", tags=["garmin"])
-def garmin_indisponivel(user: CurrentUser = Depends(get_current_user)):
-    raise HTTPException(501, "A sincronização com o Garmin ainda não está disponível.")

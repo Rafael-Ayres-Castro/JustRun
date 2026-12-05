@@ -20,6 +20,8 @@ export const icons = {
   cloud: (o) => svg('<path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>', o),
   arrow: (o) => svg('<path d="M5 12h14M13 6l6 6-6 6"/>', { width: 2, ...o }),
   check: (o) => svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', { width: 2.4, ...o }),
+  upload: (o) => svg('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', { width: 2, ...o }),
+  alert: (o) => svg('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/>', { width: 2, ...o }),
   shoe: (o) => svg('<path d="M3 16h15a3 3 0 0 0 3-3v0a2 2 0 0 0-2-2h-4l-3-5H7v5l-4 2z"/><path d="M3 16v3h18v-3"/>', o),
 };
 

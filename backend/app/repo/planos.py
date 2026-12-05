@@ -55,12 +55,43 @@ def vincular_corrida(conn: Connection, user_id: uuid.UUID, run: dict, desde: dat
 
 # ---------------------------------------------------------------- saúde
 
-def saude_recente(conn: Connection, user_id: uuid.UUID, ate: date | None = None) -> dict | None:
-    """A linha mais recente de health_metrics (até `ate`, inclusive)."""
+def saude_recente(conn: Connection, user_id: uuid.UUID, ate: date | None = None,
+                  com: str | None = None) -> dict | None:
+    """A linha mais recente de health_metrics (até `ate`, inclusive).
+
+    `com`: só linhas com esta coluna preenchida. O Garmin não manda tudo todo dia (o VO₂máx
+    só muda depois de algumas corridas), então "o mais recente" depende do que se procura.
+    """
     q = sa.select(health_metrics).where(health_metrics.c.user_id == user_id)
     if ate is not None:
         q = q.where(health_metrics.c.day <= ate)
+    if com is not None:
+        q = q.where(health_metrics.c[com].is_not(None))
     return c.linha(conn.execute(q.order_by(health_metrics.c.day.desc()).limit(1)).first())
+
+
+def gravar_saude(conn: Connection, user_id: uuid.UUID, dias: list) -> int:
+    """Grava ou completa um dia por linha. Campo que a fonte não trouxe não apaga o que já havia.
+
+    Devolve quantos dias mudaram (reenviar o mesmo dia não conta como novidade).
+    """
+    n = 0
+    for d in dias:
+        campos = d.valores()
+        if not campos:
+            continue
+        atual = c.linha(conn.execute(sa.select(health_metrics).where(
+            health_metrics.c.user_id == user_id, health_metrics.c.day == d.day)).first())
+        if atual is None:
+            conn.execute(sa.insert(health_metrics).values(
+                id=uuid.uuid4(), user_id=user_id, day=d.day, source="garmin", updated_at=c.agora(), **campos))
+        elif any(atual[k] != v for k, v in campos.items()):
+            conn.execute(sa.update(health_metrics).where(health_metrics.c.id == atual["id"])
+                         .values(updated_at=c.agora(), **campos))
+        else:
+            continue
+        n += 1
+    return n
 
 
 def serie_saude(conn: Connection, user_id: uuid.UUID, desde: date) -> list[dict]:
@@ -74,6 +105,42 @@ def serie_saude(conn: Connection, user_id: uuid.UUID, desde: date) -> list[dict]
 def conexao_garmin(conn: Connection, user_id: uuid.UUID) -> dict | None:
     q = sa.select(garmin_connections).where(garmin_connections.c.user_id == user_id)
     return c.linha(conn.execute(q).first())
+
+
+OPCOES_PADRAO = {"auto": True, "health": True, "plans": False, "live": False, "strava": False}
+
+
+def salvar_conexao_garmin(conn: Connection, user_id: uuid.UUID, campos: dict) -> dict:
+    """Cria ou substitui a conexão (as opções escolhidas antes continuam)."""
+    atual = conexao_garmin(conn, user_id)
+    campos = c.valores(campos) | {"updated_at": c.agora()}
+    if atual is None:
+        settings = {"opcoes": dict(OPCOES_PADRAO)} | campos.pop("settings", {})
+        conn.execute(sa.insert(garmin_connections).values(user_id=user_id, settings=settings, **campos))
+    else:
+        settings = {"opcoes": (atual["settings"] or {}).get("opcoes", dict(OPCOES_PADRAO))} | campos.pop("settings", {})
+        conn.execute(sa.update(garmin_connections).where(garmin_connections.c.user_id == user_id)
+                     .values(settings=settings, **campos))
+    return conexao_garmin(conn, user_id)
+
+
+def atualizar_conexao_garmin(conn: Connection, user_id: uuid.UUID, campos: dict,
+                             settings: dict | None = None) -> dict | None:
+    """Atualiza colunas e mescla chaves em settings (sem mexer nas outras)."""
+    atual = conexao_garmin(conn, user_id)
+    if atual is None:
+        return None
+    v = c.valores(campos) | {"updated_at": c.agora()}
+    if settings:
+        v["settings"] = dict(atual["settings"] or {}) | settings
+    conn.execute(sa.update(garmin_connections).where(garmin_connections.c.user_id == user_id).values(**v))
+    return conexao_garmin(conn, user_id)
+
+
+def dono_da_conexao(conn: Connection, garmin_user_id: str) -> uuid.UUID | None:
+    """De quem é a conta Garmin. Só para o webhook, numa transação de sistema (sem RLS)."""
+    q = sa.select(garmin_connections.c.user_id).where(garmin_connections.c.garmin_user_id == garmin_user_id)
+    return conn.execute(q).scalar()
 
 
 def salvar_opcoes_garmin(conn: Connection, user_id: uuid.UUID, opcoes: dict) -> dict | None:

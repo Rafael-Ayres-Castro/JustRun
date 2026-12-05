@@ -1,5 +1,6 @@
 // Hoje: semana contra a meta, último treino, próximo treino e meta de prova.
 import { api } from "../api.js";
+import { sincronizarSeVelho } from "../garmin-auto.js";
 import { corridaAtiva, resumoCorrida } from "../gps.js";
 import { icons, statIcons } from "../icons.js";
 import { criarMapa, tracarRota } from "../mapa.js";
@@ -8,7 +9,8 @@ import { toast } from "../ui.js";
 import { DIAS, dataLonga, duracao, esc, haQuanto, hora, km, num, ritmo, saudacao } from "../util.js";
 import { stat } from "./partes.js";
 
-export async function hoje(root, { me, signal }) {
+export async function hoje(root, ctx) {
+  const { me, signal } = ctx;
   const d = await api("/api/telas/hoje", { signal });
   const nome = me?.display_name ? `, ${me.display_name}` : "";
   const g = d.garmin;
@@ -42,6 +44,17 @@ export async function hoje(root, { me, signal }) {
     map = criarMapa(el);
     tracarRota(map, percurso, { ajuste: { padding: [16, 16] }, peso: 4, duracao: 1200, atraso: 200 });
   }
+
+  // Garmin: busca corridas novas se a última sincronização for antiga
+  const ponto = root.querySelector(".pill .dot");
+  sincronizarSeVelho(g, {
+    aoComecar: () => ponto.setAttribute("data-sync", ""),
+    aoTerminar: (r) => {
+      if (!ponto.isConnected) return;
+      ponto.removeAttribute("data-sync");
+      if (r && r.novos + r.juntados) ctx.recarregar();
+    },
+  });
   return () => map?.remove();
 }
 

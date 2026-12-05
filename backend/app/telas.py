@@ -12,9 +12,11 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.engine import Connection
 
+from app import cripto
 from app.calc import agregados as ag
 from app.calc import geo
 from app.calc import metricas as m
+from app.config import get_settings
 from app.repo import notes as notes_repo
 from app.repo import planos
 from app.repo import profiles as profiles_repo
@@ -92,7 +94,7 @@ def previsao(ctx: Ctx, rs: list[dict], distancia_m: float, quando: datetime) -> 
     melhores trechos de 5 a 15 km dos 90 dias anteriores."""
     chave = CHAVES_PROVA.get(float(distancia_m))
     if chave:
-        s = planos.saude_recente(ctx.conn, ctx.user_id, ate=quando.astimezone(ctx.tz).date())
+        s = planos.saude_recente(ctx.conn, ctx.user_id, ate=quando.astimezone(ctx.tz).date(), com="race_predictions")
         if s and s["race_predictions"] and s["race_predictions"].get(chave) \
                 and ctx.dia(s["day"]) > quando - VALIDADE_GARMIN:
             return float(s["race_predictions"][chave]), "garmin"
@@ -129,7 +131,12 @@ def _meta_semanal_km(ctx: Ctx) -> float | None:
 
 def _garmin_curto(ctx: Ctx) -> dict:
     g = planos.conexao_garmin(ctx.conn, ctx.user_id)
-    return {"conectado": g is not None, "ultima_sync": g["last_sync_at"] if g else None}
+    if g is None:
+        return {"conectado": False, "ultima_sync": None, "auto": False}
+    # "auto": o app sincroniza sozinho ao abrir (a Personal API não avisa quando há corrida nova)
+    auto = g["method"] == "personal_api" and (g["settings"] or {}).get("opcoes", {}).get("auto", True) \
+        and g["last_sync_status"] != "chave_recusada"
+    return {"conectado": True, "ultima_sync": g["last_sync_at"], "auto": bool(auto)}
 
 
 def planejado(p: dict) -> dict:
@@ -348,9 +355,10 @@ def evolucao(ctx: Ctx, periodo: str) -> dict:
     s = planos.saude_recente(ctx.conn, ctx.user_id)
     saude = None
     if s:
-        antes = planos.saude_recente(ctx.conn, ctx.user_id, ate=ctx.hoje - timedelta(days=182))
+        vo2 = planos.saude_recente(ctx.conn, ctx.user_id, com="vo2max")
+        antes = planos.saude_recente(ctx.conn, ctx.user_id, ate=ctx.hoje - timedelta(days=182), com="vo2max")
         saude = {
-            "vo2max": s["vo2max"], "vo2max_6m_antes": antes["vo2max"] if antes else None,
+            "vo2max": vo2["vo2max"] if vo2 else None, "vo2max_6m_antes": antes["vo2max"] if antes else None,
             "training_status": s["training_status"], "acute_load": s["acute_load"],
             "recovery_hours": s["recovery_hours"], "day": s["day"],
         }
@@ -393,17 +401,22 @@ def garmin(ctx: Ctx) -> dict:
     g = planos.conexao_garmin(ctx.conn, ctx.user_id)
     ultimos = runs_repo.listar(ctx.conn, ctx.user_id, limite=1)
     ultimo_km = ultimos[0]["distance_m"] / 1000 if ultimos else None
+    config = get_settings()
+    # o que a folha "Conectar" oferece (também para reconectar com outra chave)
+    folha = {"chave_no_servidor": bool(config.garmin_chave_do_servidor), "guarda_chave": cripto.disponivel(),
+             "oauth": config.garmin_oauth_disponivel}
     if g is None:
-        return {"conectado": False, "ultimo_km": ultimo_km}
+        return {"conectado": False, "ultimo_km": ultimo_km} | folha
 
     cfg = g["settings"] or {}
     recebidos = []
-    for r in runs_repo.listar(ctx.conn, ctx.user_id, fonte="garmin", limite=2):
+    for r in runs_repo.listar(ctx.conn, ctx.user_id, fonte="garmin", limite=3):
         km = f"{r['distance_m'] / 1000:.2f}".replace(".", ",")
-        recebidos.append({"texto": f"{r['title'] or TIPOS[r['run_type']]} · {km} km", "quando": r["created_at"]})
-    s = planos.saude_recente(ctx.conn, ctx.user_id)
-    if s and (s["sleep_seconds"] or s["hrv_ms"]):
-        recebidos.append({"texto": "Sono e HRV da noite", "quando": s["updated_at"]})
+        recebidos.append({"texto": f"{r['title'] or TIPOS[r['run_type']]} · {km} km", "quando": r["started_at"],
+                          "run_id": r["id"]})
+    s = planos.saude_recente(ctx.conn, ctx.user_id, com="sleep_seconds")
+    if s:
+        recebidos.append({"texto": "Sono e HRV da noite" if s["hrv_ms"] else "Sono da noite", "quando": s["updated_at"]})
     for p in planos.listar_planejados(ctx.conn, ctx.user_id, desde=ctx.agora - timedelta(days=7)):
         if p["sent_to_watch_at"]:
             recebidos.append({"texto": f"{p['title']} → enviado ao relógio", "quando": p["sent_to_watch_at"]})
@@ -414,7 +427,8 @@ def garmin(ctx: Ctx) -> dict:
         "bateria": cfg.get("bateria"), "ultima_sync": g["last_sync_at"],
         "itens_ultima_sync": cfg.get("itens_ultima_sync"), "status": g["last_sync_status"],
         "opcoes": cfg.get("opcoes", {}), "recebidos": recebidos[:4], "ultimo_km": ultimo_km,
-    }
+        "restantes": cfg.get("restantes") or 0,
+    } | folha
 
 
 # ---------------------------------------------------------------- Corrida ao vivo

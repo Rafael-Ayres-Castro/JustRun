@@ -169,15 +169,52 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Testes:** 54 no total (`test_calc.py` e `test_api.py`, mais os 15 da etapa 1).
 - **Para testar o GPS no navegador:** Playwright com `geolocation`, `permissions=["geolocation"]` e `context.set_geolocation()` a cada segundo. O `watchPosition` recebe as mudanças.
 
-### Próximas etapas
+### Etapa 4: CONCLUÍDA
 
-- **Etapa 4: Garmin.**
-  - `backend/integrations/garmin.py` com uma interface comum e três fontes:
-    - `FileImportSource`: upload de FIT, GPX e TCX, sem duplicar pelo id da atividade.
-    - `PersonalApiSource`: sincronização com a chave pessoal; também traz VO₂máx, sono e HRV para `health_metrics`.
-    - `OAuthSource`: em modo mock, com o webhook `POST /webhooks/garmin` e as variáveis de ambiente prontas.
-  - Implementar `/api/garmin/sync` e `/api/garmin/conectar` (hoje respondem 501).
-  - Enviar treino ao relógio fica como TODO.
+- **Integração** em `backend/app/integrations/` (dentro do pacote `app`, e não em `backend/integrations/`):
+  - `atividade.py`: `Atividade` e `DiaSaude`, o formato comum de todas as fontes. Os tempos dos pontos são de movimento.
+  - `arquivos.py`: FIT (fitdecode, pausas pelos eventos de timer), GPX (gpxpy) e TCX (XML), além de ZIP. Nos dois últimos, uma lacuna de mais de 30 s sem pontos conta como pausa. O id da atividade sai do nome do arquivo (`12345678901_ACTIVITY.fit`). Nomes automáticos ("Rio de Janeiro Corrida") viram título nulo.
+  - `garmin.py`: a interface `FonteGarmin` e três fontes:
+    - `FileImportSource`;
+    - `PersonalApiSource`, com o `ClientePersonalApi` (token de 24 h, renovado num 401, em cache por hash da chave);
+    - `OAuthSource`, em mock: PKCE, `trocar_codigo` e o parser do webhook (formato push).
+- **Personal API testada com a conta real** (só leitura; dados só em banco temporário):
+  - funcionam a lista de atividades, o FIT, `usersummary/daily` (sono e FC de repouso), `maxmet/daily` (VO₂máx) e `wellness/dailySleep`;
+  - `hrv-service/hrv/{dia}` responde 204 (sem dados nesta conta);
+  - previsão de prova, training status e aparelhos dão 404. O nome do relógio sai do `garmin_product` do FIT ("Forerunner 965 Music").
+  - O JWT do token traz `garmin_guid`, gravado em `garmin_user_id`.
+- **Gravação** em `app/garmin_sync.py`:
+  - o mesmo id não entra duas vezes;
+  - uma corrida a até 10 min e com distância parecida (±15% ou 300 m) é a mesma: se veio do GPS ou foi lançada à mão, vira a do Garmin, mas título, tipo e anotação continuam ("juntado");
+  - o tipo de um treino novo sai do título, do planejado do dia ou fica "leve";
+  - zonas pela FC máx. do perfil quando há amostras; senão, as do relógio;
+  - as chamadas à Garmin ficam fora da transação do banco.
+- **Janelas:** a primeira sincronização busca 30 dias de corridas e 14 de saúde. As seguintes partem da última, com 3 dias de folga. São no máximo 40 FIT por vez (o resto vai em `restantes`).
+- **Saúde:** `planos.gravar_saude` completa o dia sem apagar campos e conta só os dias que mudaram. `saude_recente(..., com="vo2max")` acha o último valor preenchido.
+- **Rotas** em `routers/garmin.py`:
+  - `POST /api/garmin/conectar`, `/sync?dias=`, `/importar` (multipart `arquivos`, até 20 arquivos de 30 MB), `PATCH /opcoes`, `DELETE /api/garmin`;
+  - OAuth: `/oauth/inicio` e `/oauth/callback`, com o state em memória;
+  - `POST /webhooks/garmin?token=`.
+  - Chave recusada responde 422, e não 401, para não derrubar a sessão do app. O status fica como `chave_recusada`.
+- **Segurança:**
+  - `app/cripto.py` (Fernet). A chave colada exige `TOKEN_ENCRYPTION_KEY`.
+  - A `GARMIN_API_KEY` do `.env` só vale no modo local (`Settings.garmin_chave_do_servidor`).
+  - Webhook sem `GARMIN_WEBHOOK_SECRET` responde 404. Ele acha o dono com `system_transaction` e grava com `user_transaction`.
+- **Migration** `20261206000000_garmin_conta_unica.sql`: índice único parcial em `garmin_user_id`, espelhado no `schema.py`. O `create_db_engine` agora cria índices novos em bancos SQLite já existentes.
+- **Frontend:**
+  - `views/garmin.js`:
+    - folha "Conectar" (chave do `.env`, chave colada com erro inline, OAuth quando configurado);
+    - sincronizar com o resumo em toast, status e nome do relógio trocados com `.swap` (opacidade + blur de 2 px);
+    - "Recebido recentemente" com links e entrada só das linhas novas;
+    - aviso de chave recusada com "Conectar com uma chave nova";
+    - card "Importar arquivo", sem `accept`, porque no iPhone o .fit ficaria cinza.
+  - `js/garmin-auto.js`: a Hoje sincroniza sozinha se a última tiver mais de 15 min, tenta no máximo a cada 5 min, e o ponto do Garmin pulsa enquanto isso. `ctx.recarregar()` remonta a tela sem perder a rolagem. O roteador ignora `?…` no hash.
+- **CLI:** `python -m app.cli garmin-sync [dias]` e `python -m app.cli importar ARQUIVO...`.
+- **Testes:** 71 no total. `tests/test_garmin.py` usa um gerador de FIT em `tests/fit_sintetico.py` e uma sessão HTTP falsa; nenhum teste fala com a Garmin. O `conftest.py` isola as variáveis `GARMIN_*`; sem isso, a chave do `.env` fazia os testes chamarem a API real.
+- **Ficou para depois:** enviar treino ao relógio (toast de indisponível); OAuth real (os endereços estão em `garmin.py`, a conferir na documentação do programa); LiveTrack e Strava são só opções guardadas.
+
+### Próxima etapa
+
 - **Etapa 5: PWA offline.**
   - `manifest.json`, ícones e `apple-touch-icon`.
   - Service worker com cache do app shell, do supabase-js e dos tiles.
@@ -189,5 +226,5 @@ Trabalhe por etapas. Ao fim de cada uma:
 - Use o venv `.venv` da raiz (Python 3.14). Este WSL não tem Docker nem a CLI do Supabase; use `npx supabase`.
 - A porta 8765 já está ocupada por um processo do usuário: não mexer, testar em 8777.
 - Não use `pkill -f` com um padrão que apareça na própria linha de comando: ele derruba o shell. Mate pelo PID (`ss -ltnp`).
-- Para screenshots, use o Chromium headless do cache: `~/.cache/ms-playwright/chromium_headless_shell-1248/*/chrome-headless-shell`, com `executable_path` e o device "iPhone 14". O WebKit do cache não bate com a versão do playwright do pip.
+- Para screenshots, use o Chromium headless do cache: `~/.cache/ms-playwright/chromium_headless_shell-1248/*/chrome-headless-shell`, com `executable_path` e o device "iPhone 14". O WebKit do cache não bate com a versão do playwright do pip. O pacote `playwright` não está em nenhum venv: instale num venv descartável fora do repositório.
 - **Limite do iOS:** um PWA perde o GPS com a tela travada. Os bpm ao vivo aparecem como "—", porque o celular não mede FC; o treino oficial deve vir pelo Garmin.

@@ -46,6 +46,12 @@ const ctx = {
     substituindo = true;
     location.replace(hash);
   },
+  // Monta a tela atual de novo (chegaram dados novos), sem perder a rolagem
+  async recarregar() {
+    const y = window.scrollY;
+    await render();
+    window.scrollTo(0, y);
+  },
 };
 
 function registrar(hash) {
@@ -84,7 +90,8 @@ function telaDeErro(e) {
 }
 
 async function render() {
-  const [nome, ...params] = location.hash.replace(/^#\/?/, "").split("/");
+  // "?..." no fim do hash: avisos para a tela (ex.: #/garmin?erro=login na volta do OAuth)
+  const [nome, ...params] = location.hash.replace(/^#\/?/, "").split("?")[0].split("/");
   const rota = ROUTES[nome] ?? ROUTES.hoje;
   registrar(ROUTES[nome] ? location.hash : "#/hoje");
 

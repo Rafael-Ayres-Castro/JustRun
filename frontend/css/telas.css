@@ -543,3 +543,54 @@
   .wk-segs > div:not(.on), .rpe-bar:not([data-on]) { background: #C4CDDC; }
   .cal-num.fora { color: #7C8699; }
 }
+
+/* ---------------------------------------------------------------- Garmin: sincronizar e importar */
+
+/* Troca de texto (status da sincronização, rótulo do botão): some rápido e volta.
+   O desfoque leve junta as duas versões e esconde o "pulo" do texto. */
+.swap { transition: opacity 200ms var(--ease-out), filter 200ms var(--ease-out); }
+.swap[data-trocando] { opacity: 0; filter: blur(2px); transition-duration: 120ms; }
+
+.btn-outline[disabled] { opacity: 0.55; cursor: default; }
+.btn-outline[disabled]:active { transform: none; }
+
+/* Linha da lista: alvo de toque de 44px; a linha toda leva ao treino */
+.recebido {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; margin: 0 -8px; padding: 0 8px; border-radius: 12px; color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.recebido:hover { background: var(--chip); }
+}
+[data-resultado]:empty { display: none; }
+.imp { justify-content: flex-start; padding-block: 6px; }
+.imp-tit { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-ico {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+}
+.imp-ico[data-tipo="ok"] { background: #DCFCE7; color: var(--success-text); }
+.imp-ico[data-tipo="igual"] { background: var(--chip); color: var(--text-2); }
+.imp-ico[data-tipo="erro"] { background: #FEE2E2; color: var(--danger-text); }
+
+.warn-line { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--danger-text); }
+
+.sheet .field { width: 100%; }
+.sheet form .btn-outline { width: 100%; height: 52px; border-radius: 16px; font-size: 16px; }
+.sheet-ou { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+/* Hoje: o ponto do Garmin pulsa enquanto o app sincroniza sozinho */
+.pill .dot { position: relative; }
+.pill .dot[data-sync]::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--success);
+  animation: live 1600ms var(--ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap[data-trocando] { filter: none; }
+  .pill .dot[data-sync]::after { animation: none; opacity: 0; }
+}
+
+@media (prefers-contrast: more) {
+  .imp-ico[data-tipo="igual"] { box-shadow: inset 0 0 0 1px #8D98AD; }
+}

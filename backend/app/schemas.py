@@ -211,3 +211,15 @@ OpcaoGarmin = Literal["auto", "health", "plans", "live", "strava"]
 
 class GarminOpcoesIn(_Entrada):
     opcoes: dict[OpcaoGarmin, bool]
+
+
+class GarminConectarIn(_Entrada):
+    """Conectar pela Personal API: a chave colada no app ou, no modo local, a do .env."""
+    api_key: str | None = Field(None, min_length=8, max_length=4000)
+    usar_chave_do_servidor: bool = False
+
+    @model_validator(mode="after")
+    def _uma_chave(self):
+        if not self.api_key and not self.usar_chave_do_servidor:
+            raise ValueError("cole a chave da API pessoal do Garmin")
+        return self

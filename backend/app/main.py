@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import REPO_ROOT, get_settings
-from app.routers import recursos, runs, system, telas
+from app.routers import garmin, recursos, runs, system, telas
 
 
 def create_app() -> FastAPI:
@@ -29,6 +29,8 @@ def create_app() -> FastAPI:
     app.include_router(runs.router)
     app.include_router(recursos.router)
     app.include_router(telas.router)
+    app.include_router(garmin.router)
+    app.include_router(garmin.webhooks)
 
     # Em desenvolvimento a própria API serve o frontend (mesma origem, sem CORS).
     # Em produção o frontend vai para um host estático e SERVE_FRONTEND=false.

@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Iterable, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -43,6 +43,26 @@ def mais_antiga(conn: Connection, user_id: uuid.UUID) -> datetime | None:
 
 def obter(conn: Connection, user_id: uuid.UUID, run_id: uuid.UUID) -> dict | None:
     return c.obter(conn, runs, user_id, run_id)
+
+
+def por_garmin_id(conn: Connection, user_id: uuid.UUID, garmin_id: int) -> dict | None:
+    q = sa.select(runs).where(runs.c.user_id == user_id, runs.c.garmin_activity_id == garmin_id)
+    return c.linha(conn.execute(q).first())
+
+
+def ids_garmin(conn: Connection, user_id: uuid.UUID, desde: datetime | None = None) -> set[int]:
+    q = sa.select(runs.c.garmin_activity_id).where(runs.c.user_id == user_id, runs.c.garmin_activity_id.is_not(None))
+    if desde is not None:
+        q = q.where(runs.c.started_at >= c.para_utc(desde))
+    return {int(v) for v in conn.execute(q).scalars()}
+
+
+def perto_de(conn: Connection, user_id: uuid.UUID, quando: datetime, janela: timedelta) -> list[dict]:
+    """Corridas que começaram perto de `quando` (para achar a mesma corrida vinda de outra fonte)."""
+    q = (sa.select(runs).where(runs.c.user_id == user_id,
+                               runs.c.started_at >= c.para_utc(quando - janela),
+                               runs.c.started_at <= c.para_utc(quando + janela)))
+    return c.linhas(conn.execute(q))
 
 
 def _com_ritmo(dados: dict) -> dict:

@@ -33,6 +33,10 @@ def create_db_engine(url: str) -> Engine:
         engine = sa.create_engine(url, connect_args={"check_same_thread": False})
         sa.event.listen(engine, "connect", _sqlite_pragmas)
         metadata.create_all(engine)
+        # create_all não mexe em tabela que já existe: índices novos entram aqui
+        for tabela in metadata.tables.values():
+            for indice in tabela.indexes:
+                indice.create(engine, checkfirst=True)
         return engine
     # prepare_threshold=None: o pooler do Supabase (modo transação) não aceita prepared statements
     return sa.create_engine(url, pool_pre_ping=True, connect_args={"prepare_threshold": None})
@@ -50,4 +54,15 @@ def user_transaction(engine: Engine, claims: dict) -> Iterator[Connection]:
         if conn.dialect.name == "postgresql":
             conn.execute(sa.text("select set_config('request.jwt.claims', :c, true)"), {"c": json.dumps(claims)})
             conn.execute(sa.text("set local role authenticated"))
+        yield conn
+
+
+@contextmanager
+def system_transaction(engine: Engine) -> Iterator[Connection]:
+    """Transação sem usuário. Só para o webhook do Garmin descobrir de quem é a conta Garmin
+    (planos.dono_da_conexao); as gravações seguem em user_transaction, com o RLS do dono.
+
+    No Supabase ela roda com o papel do pooler (dono das tabelas), que não passa pelo RLS.
+    """
+    with engine.begin() as conn:
         yield conn

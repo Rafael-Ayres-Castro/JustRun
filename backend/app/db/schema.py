@@ -164,6 +164,10 @@ garmin_connections = sa.Table(
     _now("created_at"),
     _now("updated_at"),
     sa.CheckConstraint("method in ('personal_api', 'oauth', 'file')", name="garmin_connections_method_check"),
+    # migration 20261206000000: uma conta Garmin, um usuário (o webhook acha o dono por ela)
+    sa.Index("garmin_connections_garmin_user_key", "garmin_user_id", unique=True,
+             sqlite_where=sa.text("garmin_user_id is not null"),
+             postgresql_where=sa.text("garmin_user_id is not null")),
 )
 
 health_metrics = sa.Table(
