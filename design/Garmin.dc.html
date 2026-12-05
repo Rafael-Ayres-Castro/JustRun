@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<title>Conexão Garmin</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Plus Jakarta Sans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1A2233;text-decoration:none}a:hover{color:#1A2233}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-0.03em}
+.press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}.press:active{transform:scale(0.97)}
+.track{transition:background-color 200ms ease}.knob{transition:transform 250ms cubic-bezier(0.23,1,0.32,1)}
+.spin{animation:spin 700ms linear infinite;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.live{animation:live 1600ms cubic-bezier(0.23,1,0.32,1) infinite}
+@keyframes live{from{box-shadow:0 0 0 0 rgba(22,163,74,0.45)}to{box-shadow:0 0 0 10px rgba(22,163,74,0)}}
+@media (prefers-reduced-motion:reduce){.knob{transition:none}.live{animation:none}.spin{animation-duration:1400ms}}
+</style>
+</helmet>
+<div style="width:390px;height:1180px;position:relative;overflow:hidden;background:#F5F8FE;color:#1A2233">
+<div style="display:flex;flex-direction:column;gap:14px;padding:56px 16px 120px">
+
+<header style="display:flex;flex-direction:column;gap:4px;padding:0 4px">
+<h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">Garmin</h1>
+<span style="font-size:14px;color:#5B6475">Seus treinos chegam aqui segundos depois de salvos no relógio.</span>
+</header>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:center;gap:16px">
+<svg width="64" height="76" sc-camel-view-box="0 0 64 76" role="img" aria-label="Relógio Garmin" style="flex-shrink:0">
+<rect x="18" y="0" width="28" height="18" rx="5" fill="#2B2B2B"></rect><rect x="18" y="58" width="28" height="18" rx="5" fill="#2B2B2B"></rect>
+<circle cx="32" cy="38" r="26" fill="#1A2233"></circle><circle cx="32" cy="38" r="21" fill="#1E1E1E" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="90 200" transform="rotate(-90 32 38)"></circle>
+<text x="32" y="42" text-anchor="middle" font-family="Plus Jakarta Sans,system-ui" font-size="12" font-weight="800" fill="#fff">8,21</text>
+<rect x="58" y="30" width="4" height="10" rx="2" fill="#2B2B2B"></rect>
+</svg>
+<div style="display:flex;flex-direction:column;gap:4px;flex:1">
+<span style="font-size:18px;font-weight:700;letter-spacing:-0.02em">Forerunner [MODELO]</span>
+<span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#15803D;font-weight:600"><span class="live" style="width:8px;height:8px;border-radius:50%;background:#16A34A"></span>Conectado · tempo real</span>
+<span style="font-size:13px;color:#5B6475">Bateria 68% · firmware atualizado</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:6px;padding:14px;border-radius:16px;background:#F3F6FC;font-size:12px;font-weight:600;text-align:center">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="#1A2233" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"></rect><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"></path></svg>Relógio</div>
+<svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="#5B6475" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="#1A2233" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"></path></svg>Garmin Connect</div>
+<svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="#5B6475" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="width:22px;height:22px;border-radius:7px;background:#2563EB;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" sc-camel-view-box="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"></path></svg></span>Seu app</div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#5B6475">Última sincronização</span><span style="font-size:15px;font-weight:700">{{syncLabel}}</span></div>
+<button class="press" sc-camel-on-click="{{sync}}" style="height:44px;padding:0 16px;border:0;border-radius:14px;background:#fff;color:#2563EB;box-shadow:inset 0 0 0 1.5px #2563EB;font:600 14px Plus Jakarta Sans,system-ui;display:flex;align-items:center;gap:8px;cursor:pointer">
+<svg class="{{spinClass}}" width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"></path></svg>{{syncBtn}}</button>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:4px 20px;display:flex;flex-direction:column">
+<sc-for list="{{toggles}}" as="t" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:{{t.divider}}">
+<div style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-size:15px;font-weight:600">{{t.label}}</span><span style="font-size:12px;color:#5B6475">{{t.hint}}</span></div>
+<button role="switch" aria-checked="{{t.checked}}" aria-label="{{t.label}}" sc-camel-on-click="{{t.flip}}" class="track" style="width:52px;height:32px;flex-shrink:0;border:0;border-radius:16px;background:{{t.bg}};padding:3px;cursor:pointer;display:flex">
+<span class="knob" style="width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.2);transform:{{t.x}}"></span>
+</button>
+</div>
+</sc-for>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.02em">Recebido recentemente</h2>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+<div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">Tempo run na Lagoa · 8,21 km</span><span class="num" style="color:#5B6475;flex-shrink:0">06:54</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">Sono e HRV da noite</span><span class="num" style="color:#5B6475;flex-shrink:0">07:10</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">Regenerativo · 5,20 km</span><span class="num" style="color:#5B6475;flex-shrink:0">ontem</span></div>
+<div style="display:flex;justify-content:space-between;gap:12px"><span style="font-weight:600">Longão 16 km → enviado ao relógio</span><span class="num" style="color:#5B6475;flex-shrink:0">ontem</span></div>
+</div>
+</section>
+
+<button class="press" style="height:48px;border:0;border-radius:16px;background:transparent;color:#B91C1C;font:600 15px Plus Jakarta Sans,system-ui;cursor:pointer">Desconectar Garmin</button>
+</div>
+
+<nav aria-label="Navegação principal" style="position:absolute;left:0;right:0;bottom:0;height:92px;padding:8px 16px 26px;box-sizing:border-box;background:rgba(255,255,255,0.78);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid rgba(0,0,0,0.06);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center">
+<a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Hoje</a>
+<a href="Historico.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Treinos</a>
+<a href="Corrida.dc.html" class="press" aria-label="Começar corrida" style="justify-self:center;width:60px;height:60px;border-radius:50%;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,0.32)">
+<svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"></path></svg></a>
+<a href="Evolucao.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>Evolução</a>
+<a href="Garmin.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#2563EB">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"></rect><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"></path></svg>Garmin</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:1180}}">
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { syncing: false, justSynced: false, on: { auto: true, health: true, plans: true, live: false, strava: false } };
+this.t = null;
+}
+componentWillUnmount() { clearTimeout(this.t); }
+renderVals() {
+const s = this.state;
+const defs = [
+['auto', 'Importar corridas automaticamente', 'Assim que você salva no relógio'],
+['health', 'FC, sono e HRV', 'Para prontidão e recuperação'],
+['plans', 'Enviar treinos planejados', 'Aparecem no relógio com ritmo alvo'],
+['live', 'LiveTrack durante a corrida', 'Compartilha posição em tempo real'],
+['strava', 'Repassar ao Strava', 'Publica depois de anotar']
+];
+const toggles = defs.map((d, i) => {
+const v = s.on[d[0]];
+return { label: d[1], hint: d[2], checked: v ? 'true' : 'false', bg: v ? '#2563EB' : '#DCE3EF', x: v ? 'translateX(20px)' : 'translateX(0)', divider: i < defs.length - 1 ? '1px solid #EDF1F8' : 'none',
+flip: () => this.setState({ on: Object.assign({}, s.on, { [d[0]]: !v }) }) };
+});
+return {
+toggles,
+spinClass: s.syncing ? 'spin' : '',
+syncBtn: s.syncing ? 'Sincronizando' : 'Sincronizar',
+syncLabel: s.syncing ? 'Buscando no Garmin Connect…' : (s.justSynced ? 'Agora mesmo · nada novo' : 'Há 2 min · 3 itens'),
+sync: () => { if (s.syncing) return; this.setState({ syncing: true }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ syncing: false, justSynced: true }), 1400); }
+};
+}
+}
+</script>
+
+
+</body></html>

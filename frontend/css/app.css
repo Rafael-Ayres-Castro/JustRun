@@ -1,0 +1,315 @@
+/* JustRun: tokens e componentes base, tirados de design/*.dc.html */
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../fonts/PlusJakartaSans-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #F5F8FE;
+  --card: #FFFFFF;
+  --border: #E6ECF7;
+  --divider: #EDF1F8;
+  --chip: #F0F4FB;
+  --field: #F7F9FD;
+  --field-border: #DCE3EF;
+  --primary: #2563EB;
+  --primary-strong: #1D4ED8;
+  --primary-soft: #EAF1FE;
+  --text: #1A2233;
+  --text-2: #5B6475;
+  --success: #16A34A;
+  --success-text: #15803D;
+  --danger: #DC2626;
+  --danger-text: #B91C1C;
+
+  --radius-card: 20px;
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.04);
+
+  /* Curvas do design */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --tabbar-h: 66px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+a { color: inherit; text-decoration: none; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button, a, [role="button"] {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button { cursor: pointer; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Números tabulares, com tracking negativo como no design */
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+
+/* Feedback de toque: escala 0.97 ao pressionar */
+.press { transition: transform 160ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+
+/* ---------------------------------------------------------------- layout */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 24px) 16px calc(var(--tabbar-h) + var(--safe-bottom) + 28px);
+}
+
+.screen-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 4px 6px;
+}
+
+.screen-title {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.muted { color: var(--text-2); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* ---------------------------------------------------------------- botões e campos */
+
+.btn {
+  height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.btn[disabled] { opacity: 0.55; cursor: default; }
+.btn[disabled]:active { transform: none; }
+
+.btn-link {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.field input {
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid var(--field-border);
+  background: var(--field);
+  padding: 0 14px;
+  /* 16px evita o zoom automático do iOS ao focar */
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+}
+.field input:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.form-error { margin: 0; font-size: 13px; font-weight: 600; color: var(--danger-text); }
+
+/* ---------------------------------------------------------------- entrada dos cards */
+
+.rise { animation: rise 400ms var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- tab bar */
+
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 10;
+  padding: 6px 16px max(var(--safe-bottom), 10px);
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.tabbar-inner {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  max-width: 480px;
+  height: var(--tabbar-h);
+  margin: 0 auto;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.tab[aria-current="page"] { color: var(--primary); font-weight: 600; }
+.tab-run {
+  justify-self: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+}
+body[data-chrome="none"] .tabbar { display: none; }
+
+/* ---------------------------------------------------------------- login */
+
+.auth {
+  min-height: 100dvh;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 72px) 20px calc(var(--safe-bottom) + 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.auth-brand { display: flex; flex-direction: column; gap: 14px; }
+.app-mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+}
+.auth h1 { margin: 0; font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
+.auth p { margin: 0; font-size: 15px; color: var(--text-2); }
+.auth form { display: flex; flex-direction: column; gap: 14px; }
+.auth .code-input { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; font-weight: 700; text-align: center; }
+
+/* ---------------------------------------------------------------- estados */
+
+.boot {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.placeholder { color: var(--text-2); font-size: 14px; margin: 0; }
+
+/* ---------------------------------------------------------------- acessibilidade */
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: fade 200ms ease both; }
+  .spinner { animation-duration: 1400ms; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+@media (prefers-contrast: more) {
+  :root { --text-2: #3A4354; --border: #B9C4D8; }
+  .tabbar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; border-top-color: #B9C4D8; }
+}

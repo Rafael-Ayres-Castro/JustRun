@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<title>Anotar treino</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Plus Jakarta Sans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1A2233;text-decoration:none}a:hover{color:#1A2233}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-0.03em}
+.press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1),background-color 150ms ease,color 150ms ease}.press:active{transform:scale(0.96)}
+.chip{border:0;cursor:pointer;font:600 14px Plus Jakarta Sans,system-ui;height:40px;padding:0 16px;border-radius:999px}
+textarea:focus,select:focus{outline:2px solid #2563EB;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;min-height:1320px;background:#F5F8FE;color:#1A2233;box-sizing:border-box;padding:52px 16px 40px;display:flex;flex-direction:column;gap:14px">
+
+<header style="display:flex;justify-content:space-between;align-items:center;padding:0 4px">
+<a href="Treino.dc.html" style="font-size:16px;font-weight:500;color:#5B6475;padding:10px 0">Cancelar</a>
+<span style="font-size:16px;font-weight:700">Anotar treino</span>
+<a href="Treino.dc.html" style="font-size:16px;font-weight:700;color:#1D4ED8;padding:10px 0">Salvar</a>
+</header>
+
+<section style="background:#EAF1FE;color:#1A2233;border:1px solid #D6E3FD;border-radius:20px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#5B6475">Hoje · 06:04 · Aterro</span><span style="font-size:20px;font-weight:700;letter-spacing:-0.02em">11,62 km</span></div>
+<div style="display:flex;gap:18px;text-align:right">
+<div style="display:flex;flex-direction:column"><span class="num" style="font-size:17px;font-weight:700">1:02:47</span><span style="font-size:12px;color:#5B6475">tempo</span></div>
+<div style="display:flex;flex-direction:column"><span class="num" style="font-size:17px;font-weight:700">5'24"</span><span style="font-size:12px;color:#5B6475">/km</span></div>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:17px;font-weight:700;letter-spacing:-0.02em">Tipo de treino</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{types}}" as="t" hint-placeholder-count="6">
+<button class="chip press" sc-camel-on-click="{{t.pick}}" aria-pressed="{{t.pressed}}" style="background:{{t.bg}};color:{{t.fg}}">{{t.label}}</button>
+</sc-for>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<h2 style="margin:0;font-size:17px;font-weight:700;letter-spacing:-0.02em">Esforço percebido</h2>
+<span style="font-size:14px;font-weight:600;color:#5B6475"><b class="num" style="color:#1A2233;font-size:18px">{{rpe}}</b>/10 · {{rpeLabel}}</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;align-items:end;height:72px">
+<sc-for list="{{scale}}" as="s" hint-placeholder-count="10">
+<button class="press" sc-camel-on-click="{{s.pick}}" aria-label="Esforço {{s.n}}" style="border:0;cursor:pointer;height:{{s.h}}px;border-radius:8px;background:{{s.bg}};padding:0"></button>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#5B6475"><span>Muito leve</span><span>Moderado</span><span>Máximo</span></div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:17px;font-weight:700;letter-spacing:-0.02em">Como você se sentiu?</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{feels}}" as="f" hint-placeholder-count="8">
+<button class="chip press" sc-camel-on-click="{{f.pick}}" aria-pressed="{{f.pressed}}" style="background:{{f.bg}};color:{{f.fg}}">{{f.label}}</button>
+</sc-for>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px">
+<label style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:17px;font-weight:700;letter-spacing:-0.02em">Tênis</span>
+<sc-raw-select style="height:48px;border-radius:14px;border:1px solid #DCE3EF;background:#F7F9FD;padding:0 14px;font:500 15px Plus Jakarta Sans,system-ui;color:#1A2233">
+<option>[SEU TÊNIS DE TREINO] · 288 km</option>
+<option>[SEU TÊNIS DE RITMO] · 412 km</option>
+</sc-raw-select>
+</label>
+<label style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:17px;font-weight:700;letter-spacing:-0.02em">Notas</span>
+<textarea rows="4" placeholder="Como foi? Dores, clima, alimentação, o que ajustar…" style="border-radius:14px;border:1px solid #DCE3EF;background:#F7F9FD;padding:12px 14px;font:400 15px/1.5 Plus Jakarta Sans,system-ui;color:#1A2233;resize:none"></textarea>
+</label>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#5B6475">Sono (h)<input value="7" inputmode="decimal" style="height:44px;border-radius:12px;border:1px solid #DCE3EF;background:#F7F9FD;padding:0 12px;font:600 16px Plus Jakarta Sans,system-ui;color:#1A2233"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#5B6475">Peso (kg)<input placeholder="opcional" inputmode="decimal" style="height:44px;border-radius:12px;border:1px solid #DCE3EF;background:#F7F9FD;padding:0 12px;font:600 16px Plus Jakarta Sans,system-ui;color:#1A2233"></label>
+</div>
+</section>
+
+<a href="Treino.dc.html" class="press" style="height:54px;border-radius:16px;background:#2563EB;color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center">Salvar anotação</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:1320}}">
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { type: 'Longão', rpe: 6, feels: ['Pernas leves', 'Calor'] }; }
+renderVals() {
+const s = this.state;
+const on = (x) => ({ bg: x ? '#2563EB' : '#F0F4FB', fg: x ? '#fff' : '#1A2233', pressed: x ? 'true' : 'false' });
+const types = ['Regenerativo', 'Leve', 'Longão', 'Tempo', 'Intervalado', 'Prova'].map((l) => ({ label: l, ...on(s.type === l), pick: () => this.setState({ type: l }) }));
+const feels = ['Pernas leves', 'Pernas pesadas', 'Com energia', 'Cansado', 'Calor', 'Dor leve', 'Bem hidratado', 'Mal dormido'].map((l) => {
+const sel = s.feels.indexOf(l) >= 0;
+return { label: l, ...on(sel), pick: () => this.setState({ feels: sel ? s.feels.filter((x) => x !== l) : s.feels.concat(l) }) };
+});
+const ramp = ['#E4ECFE', '#D6E3FD', '#C7D9FC', '#AFC8FA', '#93B4F5', '#7FA6F5', '#3B76F0', '#2563EB', '#1D4ED8', '#1E3A8A'];
+const scale = ramp.map((c, i) => ({ n: i + 1, h: 20 + i * 5.5, bg: i < s.rpe ? c : '#EDF1F8', pick: () => this.setState({ rpe: i + 1 }) }));
+const labels = ['Muito leve', 'Muito leve', 'Leve', 'Leve', 'Moderado', 'Moderado', 'Duro', 'Duro', 'Muito duro', 'Máximo'];
+return { types, feels, scale, rpe: s.rpe, rpeLabel: labels[s.rpe - 1] };
+}
+}
+</script>
+
+
+</body></html>

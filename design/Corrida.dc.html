@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<title>Corrida ao vivo</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Plus Jakarta Sans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1A2233;text-decoration:none}a:hover{color:#1A2233}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-0.04em}
+.press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}.press:active{transform:scale(0.96)}
+.route{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1400ms cubic-bezier(0.77,0,0.175,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2000ms cubic-bezier(0.23,1,0.32,1) infinite}
+@keyframes pulse{from{transform:scale(1);opacity:0.5}to{transform:scale(3.2);opacity:0}}
+.hold-fill{clip-path:inset(0 100% 0 0);transition:clip-path 200ms cubic-bezier(0.23,1,0.32,1)}
+.hold:active .hold-fill{clip-path:inset(0 0 0 0);transition:clip-path 1500ms linear}
+.sheet{animation:sheetIn 400ms cubic-bezier(0.32,0.72,0,1) both}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.route{animation:none;stroke-dashoffset:0}.pulse{animation:none;opacity:0}.sheet{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#EDF0F5;color:#1A2233">
+
+<svg sc-camel-view-box="0 0 390 470" width="390" height="470" role="img" aria-label="Mapa ao vivo: Aterro do Flamengo" style="position:absolute;top:0;left:0;display:block">
+<rect width="390" height="470" fill="#EDF0F5"></rect>
+<path d="M300 0 C280 120 330 220 300 330 C285 390 310 440 330 470 L390 470 L390 0 Z" fill="#CFE1F7"></path>
+<path d="M200 0 C190 110 240 210 215 320 C205 380 225 430 240 470 L300 470 C285 430 270 390 282 330 C305 220 260 120 275 0 Z" fill="#C9EED3"></path>
+<g stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round">
+<path d="M0 60 L200 50 M0 150 L210 140 M0 250 L215 245 M0 350 L212 352 M0 440 L230 450"></path>
+<path d="M60 0 L70 470 M140 0 L150 470"></path>
+<path d="M190 0 C180 110 230 210 205 320 C195 380 215 430 230 470" stroke-width="10"></path>
+</g>
+<path class="route" sc-camel-path-length="1" d="M248 455 C236 420 226 385 238 330 C262 220 214 140 228 60" fill="none" stroke="#2563EB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="248" cy="455" r="6" fill="#fff" stroke="#2563EB" stroke-width="3"></circle>
+<circle cx="228" cy="60" r="24" fill="rgba(37,99,235,0.14)"></circle>
+<circle class="pulse" cx="228" cy="60" r="14" fill="#2563EB"></circle>
+<circle cx="228" cy="60" r="15" fill="#2563EB" stroke="#fff" stroke-width="3"></circle>
+<path d="M228 51 L234.5 67 L228 63 L221.5 67 Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"></path>
+</svg>
+
+<div style="position:absolute;top:52px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center">
+<a href="Main.dc.html" class="press" aria-label="Voltar" style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div style="display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
+<span style="width:8px;height:8px;border-radius:50%;background:#16A34A"></span>GPS forte · Garmin ao vivo</div>
+<button class="press" aria-label="Camadas do mapa" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer;color:#1A2233">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></button>
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;height:462px;background:#fff;border-radius:32px 32px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.08);display:flex;flex-direction:column;align-items:center;padding:12px 20px 34px;box-sizing:border-box;gap:18px">
+<div style="width:40px;height:5px;border-radius:3px;background:#D5DCE8"></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#5B6475">
+<span style="padding:4px 10px;border-radius:999px;background:#EAF1FE;color:#1D4ED8">Longão</span>
+<span>{{statusLabel}}</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:-6px">
+<span class="num" style="font-size:76px;font-weight:700;line-height:1;opacity:{{timerOpacity}}">1:02:47</span>
+<span style="font-size:14px;color:#5B6475">Tempo total</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;text-align:center">
+<div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:30px;font-weight:700">11,62</span><span style="font-size:13px;color:#5B6475">km</span></div>
+<div style="display:flex;flex-direction:column;gap:2px;border-left:1px solid #EDF1F8;border-right:1px solid #EDF1F8"><span class="num" style="font-size:30px;font-weight:700">5'24"</span><span style="font-size:13px;color:#5B6475">ritmo /km</span></div>
+<div style="display:flex;flex-direction:column;gap:2px"><span class="num" style="font-size:30px;font-weight:700">148</span><span style="font-size:13px;color:#5B6475">bpm · Z2</span></div>
+</div>
+<div style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:#F3F6FC;font-size:13px;box-sizing:border-box">
+<span style="color:#5B6475">Km 11 · <b class="num" style="color:#1A2233">5'21"</b></span>
+<span style="color:#15803D;font-weight:600">Dentro do ritmo alvo</span>
+</div>
+<div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px">
+<button class="press" style="width:64px;height:64px;border-radius:50%;border:0;background:#F0F4FB;font:600 12px Plus Jakarta Sans,system-ui;color:#1A2233;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>Volta</button>
+<button class="press" sc-camel-on-click="{{togglePause}}" aria-label="{{pauseLabel}}" style="width:84px;height:84px;border-radius:50%;border:0;background:#2563EB;color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,0.32);display:flex;align-items:center;justify-content:center">
+<sc-if value="{{paused}}" hint-placeholder-val="{{ false }}"><svg width="32" height="32" sc-camel-view-box="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+<sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><svg width="30" height="30" sc-camel-view-box="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"></rect><rect x="14" y="5" width="4" height="14" rx="1.5"></rect></svg></sc-if>
+</button>
+<button class="press hold" sc-camel-on-pointer-down="{{holdStart}}" sc-camel-on-pointer-up="{{holdEnd}}" sc-camel-on-pointer-leave="{{holdEnd}}" style="position:relative;overflow:hidden;width:64px;height:64px;border-radius:50%;border:0;background:#FDECEC;box-shadow:inset 0 0 0 2px #F7B4B4;font:600 12px Plus Jakarta Sans,system-ui;color:#9F1D10;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+<span class="hold-fill" style="position:absolute;inset:0;background:#DC2626" aria-hidden="true"></span>
+<svg style="position:relative" width="18" height="18" sc-camel-view-box="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg><span style="position:relative">Segure</span></button>
+</div>
+<span style="font-size:12px;color:#5B6475;margin-top:-8px">Segure o quadrado para finalizar</span>
+</div>
+
+<sc-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:rgba(17,17,17,0.35);display:flex;align-items:flex-end">
+<div class="sheet" style="width:100%;background:#fff;border-radius:32px 32px 0 0;padding:28px 20px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center">
+<div style="width:56px;height:56px;border-radius:50%;background:#DCFCE7;display:flex;align-items:center;justify-content:center"><svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+<h2 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.02em">Treino salvo</h2>
+<p style="margin:0;font-size:15px;color:#5B6475">11,62 km em 1:02:47 · já enviado ao Garmin Connect</p>
+<a href="Registrar.dc.html" class="press" style="width:100%;height:52px;border-radius:16px;background:#2563EB;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center">Anotar como foi</a>
+<a href="Treino.dc.html" style="font-size:15px;font-weight:600;color:#1A2233;padding:8px">Ver detalhes</a>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { paused: false, finished: false }; this.timer = null; }
+componentWillUnmount() { clearTimeout(this.timer); }
+renderVals() {
+const paused = this.state.paused;
+return {
+paused: paused,
+running: !paused,
+finished: this.state.finished,
+statusLabel: paused ? 'Pausado' : 'Gravando · 16 km planejados',
+pauseLabel: paused ? 'Retomar' : 'Pausar',
+timerOpacity: paused ? 0.4 : 1,
+togglePause: () => this.setState({ paused: !paused }),
+holdStart: () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.setState({ finished: true }), 1500); },
+holdEnd: () => clearTimeout(this.timer)
+};
+}
+}
+</script>
+
+
+</body></html>

@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
+.pytest_cache/
 .env
 .claude/settings.local.json
 
@@ -7,3 +8,12 @@ __pycache__/
 trajetos/
 *.gpx
 *.fit
+*.tcx
+
+# Banco local (contém seus treinos e dados de saúde)
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

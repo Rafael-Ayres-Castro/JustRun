@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<title>Evolução</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Plus Jakarta Sans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1A2233;text-decoration:none}a:hover{color:#1A2233}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-0.03em}
+.press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1),background-color 150ms ease}.press:active{transform:scale(0.97)}
+.bar{transform-origin:bottom;transition:height 400ms cubic-bezier(0.77,0,0.175,1);animation:barIn 600ms cubic-bezier(0.23,1,0.32,1) both}
+@keyframes barIn{from{transform:scaleY(0.04);opacity:0}to{transform:scaleY(1);opacity:1}}
+.line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1200ms cubic-bezier(0.77,0,0.175,1) 200ms forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.bar{animation:none;transition:none}.line{animation:none;stroke-dashoffset:0}}
+</style>
+</helmet>
+<div style="width:390px;height:1660px;position:relative;overflow:hidden;background:#F5F8FE;color:#1A2233">
+<div style="display:flex;flex-direction:column;gap:14px;padding:56px 16px 120px">
+
+<header style="display:flex;justify-content:space-between;align-items:center;padding:0 4px">
+<h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">Evolução</h1>
+<div role="tablist" aria-label="Período" style="display:flex;gap:2px;padding:3px;border-radius:12px;background:#E6ECF7">
+<sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+<button role="tab" class="press" sc-camel-on-click="{{r.pick}}" aria-selected="{{r.sel}}" style="height:34px;min-width:48px;border:0;border-radius:9px;background:{{r.bg}};box-shadow:{{r.shadow}};font:600 13px Plus Jakarta Sans,system-ui;color:#1A2233;cursor:pointer">{{r.label}}</button>
+</sc-for>
+</div>
+</header>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);color:#1A2233;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:4px">
+<span style="font-size:13px;font-weight:600;color:#5B6475">Rumo à meia sub 1:40</span>
+<span class="num" style="font-size:40px;font-weight:700;line-height:1">1:44:06</span>
+<span style="font-size:13px;color:#5B6475">previsão hoje · era 1:52:30 em julho</span>
+</div>
+<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:#2563EB;color:#fff">−8:24</span>
+</div>
+<svg sc-camel-view-box="0 0 318 150" width="318" height="150" role="img" aria-label="Previsão da meia maratona caindo de 1:52 em julho para 1:44 em dezembro, com projeção de 1:39:40 em junho de 2027" style="display:block;overflow:visible">
+<path d="M0 132.4 L318 132.4" stroke="#F97316" stroke-width="1.5" stroke-dasharray="4 4"></path>
+<text x="318" y="124" text-anchor="end" font-family="Plus Jakarta Sans,system-ui" font-size="11" font-weight="600" fill="#C2410C">Meta 1:40:00</text>
+<path d="M10 17.6 L37 39.1 L64 52.8 L91 67.4 L118 81.9 L145 94.7 L145 150 L10 150 Z" fill="rgba(37,99,235,0.10)"></path>
+<path class="line" sc-camel-path-length="1" d="M10 17.6 L37 39.1 L64 52.8 L91 67.4 L118 81.9 L145 94.7" fill="none" stroke="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M145 94.7 L172 103.3 L199 110.9 L226 118.6 L253 125.5 L280 131.6 L307 135.4" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"></path>
+<circle cx="145" cy="94.7" r="6" fill="#2563EB" stroke="#fff" stroke-width="3"></circle>
+<circle cx="307" cy="135.4" r="4" fill="#fff" stroke="#94A3B8" stroke-width="2"></circle>
+</svg>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#5B6475"><span>Jul</span><span>Set</span><span style="color:#1A2233;font-weight:700">Dez</span><span>Fev</span><span>Abr</span><span>Jun 27</span></div>
+<p style="margin:0;font-size:13px;line-height:1.45;color:#5B6475">No ritmo atual de melhora, você bate a meta em <b style="color:#1A2233">maio de 2027</b>. Precisa sustentar 4'44"/km.</p>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;color:#5B6475">{{volTitle}}</span><span class="num" style="font-size:28px;font-weight:700">{{volTotal}}</span></div>
+<span style="font-size:13px;color:#5B6475">média <b class="num" style="color:#1A2233">{{volAvg}}</b></span>
+</div>
+<div style="display:flex;align-items:flex-end;gap:5px;height:130px;border-bottom:1px solid #EDF1F8">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="12">
+<div class="bar" style="flex:1;height:{{b.h}}px;border-radius:6px 6px 3px 3px;background:{{b.bg}};animation-delay:{{b.delay}}"></div>
+</sc-for>
+</div>
+<div style="display:flex;gap:5px;margin-top:-6px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="12">
+<span style="flex:1;text-align:center;font-size:10px;color:#5B6475">{{b.label}}</span>
+</sc-for>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:600;color:#5B6475">Ritmo médio</span><span class="num" style="font-size:28px;font-weight:700">5'22"<span style="font-size:15px;font-weight:600;color:#5B6475">/km</span></span></div>
+<span style="font-size:13px;font-weight:600;color:#15803D">{{paceDelta}}</span>
+</div>
+<svg sc-camel-view-box="0 0 318 90" width="318" height="90" role="img" aria-label="Ritmo médio ficando mais rápido no período" style="display:block">
+<path d="M0 10 L318 10 M0 45 L318 45 M0 80 L318 80" stroke="#F0F4FB" stroke-width="1"></path>
+<path d="{{pacePath}}" fill="none" stroke="#1A2233" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="{{paceEndX}}" cy="{{paceEndY}}" r="5" fill="#2563EB" stroke="#fff" stroke-width="2"></circle>
+</svg>
+<span style="font-size:12px;color:#5B6475">Mais baixo = mais rápido. Média de todos os treinos, exceto intervalados.</span>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;font-weight:600;color:#5B6475">VO₂máx (Garmin)</span>
+<div style="display:flex;align-items:baseline;gap:6px"><span class="num" style="font-size:32px;font-weight:700;line-height:1">51</span><span style="font-size:13px;font-weight:600;color:#15803D">+3 em 6 meses</span></div>
+<div style="display:flex;gap:3px;height:6px"><div style="flex:1;border-radius:3px;background:#DCE7FD"></div><div style="flex:1;border-radius:3px;background:#7FA6F5"></div><div style="flex:1;border-radius:3px;background:#2563EB"></div><div style="flex:1;border-radius:3px;background:#EDF1F8"></div></div>
+<span style="font-size:12px;color:#5B6475">Excelente para a idade</span>
+</div>
+<div style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;font-weight:600;color:#5B6475">Status de treino</span>
+<span style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">Produtivo</span>
+<span style="font-size:12px;color:#5B6475">Carga aguda <b class="num" style="color:#1A2233">612</b> · ideal 480–720</span>
+<span style="font-size:12px;color:#5B6475">Recuperação: <b style="color:#1A2233">18 h</b></span>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px"><h2 style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.02em">Recordes pessoais</h2><span style="font-size:12px;color:#5B6475">previsão</span></div>
+<sc-for list="{{prs}}" as="p" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #EDF1F8">
+<span style="font-size:15px;font-weight:700">{{p.dist}}</span>
+<div style="display:flex;flex-direction:column;gap:1px"><span class="num" style="font-size:17px;font-weight:700">{{p.time}}</span><span style="font-size:12px;color:#5B6475">{{p.when}}</span></div>
+<span class="num" style="font-size:13px;font-weight:600;color:#5B6475">{{p.pred}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+
+<nav aria-label="Navegação principal" style="position:absolute;left:0;right:0;bottom:0;height:92px;padding:8px 16px 26px;box-sizing:border-box;background:rgba(255,255,255,0.78);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid rgba(0,0,0,0.06);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center">
+<a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Hoje</a>
+<a href="Historico.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Treinos</a>
+<a href="Corrida.dc.html" class="press" aria-label="Começar corrida" style="justify-self:center;width:60px;height:60px;border-radius:50%;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,0.32)">
+<svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"></path></svg></a>
+<a href="Evolucao.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#2563EB">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>Evolução</a>
+<a href="Garmin.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"></rect><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"></path></svg>Garmin</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:1660}}">
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { range: '3M' }; }
+renderVals() {
+const r = this.state.range;
+const D = {
+'3M': { title: 'Volume semanal · 12 semanas', unit: 'km', vals: [24, 27, 22, 29, 31, 18, 30, 33, 35, 28, 35.4, 21.4], labels: ['', '', '', 'out', '', '', '', 'nov', '', '', '', 'dez'], pace: [338, 336, 335, 333, 332, 334, 330, 328, 326, 327, 324, 322], delta: '−16 s/km em 3 meses' },
+'6M': { title: 'Volume mensal · 6 meses', unit: 'km', vals: [96, 104, 118, 131, 142, 61], labels: ['jul', 'ago', 'set', 'out', 'nov', 'dez'], pace: [352, 346, 340, 334, 328, 322], delta: '−30 s/km em 6 meses' },
+'1A': { title: 'Volume mensal · 2026', unit: 'km', vals: [40, 52, 61, 58, 70, 84, 96, 104, 118, 131, 142, 61], labels: ['j', 'f', 'm', 'a', 'm', 'j', 'j', 'a', 's', 'o', 'n', 'd'], pace: [372, 368, 362, 360, 356, 352, 346, 340, 334, 328, 324, 322], delta: '−50 s/km no ano' }
+}[r];
+const max = Math.max.apply(null, D.vals);
+const last = D.vals.length - 1;
+const bars = D.vals.map((v, i) => ({ h: Math.max(6, Math.round(v / max * 124)), bg: i === last ? '#BFD3FB' : '#2563EB', label: D.labels[i], delay: (i * 30) + 'ms' }));
+const total = D.vals.reduce((a, b) => a + b, 0);
+const fmt = (n) => n.toFixed(1).replace('.', ',') + ' km';
+const pmin = Math.min.apply(null, D.pace), pmax = Math.max.apply(null, D.pace);
+const n = D.pace.length;
+const pts = D.pace.map((p, i) => [Math.round(6 + i * (306 / (n - 1))), Math.round(10 + (pmax - p) / (pmax - pmin) * 70)]);
+const ranges = ['3M', '6M', '1A'].map((l) => ({ label: l, sel: r === l ? 'true' : 'false', bg: r === l ? '#fff' : 'transparent', shadow: r === l ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', pick: () => this.setState({ range: l }) }));
+const prs = [
+{ dist: '1 km', time: '3\'58"', when: 'Intervalado · 26 nov', pred: '—' },
+{ dist: '5 km', time: '22:41', when: 'Tempo run · 3 dez', pred: '22:18' },
+{ dist: '10 km', time: '48:12', when: 'Prova · 18 out', pred: '46:40' },
+{ dist: '16 km', time: '1:27:31', when: 'Longão · 29 nov', pred: '—' },
+{ dist: '21,1 km', time: 'Ainda não', when: 'Meta: 1:40:00', pred: '1:44:06' }
+];
+return { ranges, bars, prs, volTitle: D.title, volTotal: fmt(total), volAvg: fmt(total / D.vals.length), pacePath: 'M' + pts.map((p) => p.join(' ')).join(' L'), paceEndX: pts[n - 1][0], paceEndY: pts[n - 1][1], paceDelta: D.delta };
+}
+}
+</script>
+
+
+</body></html>

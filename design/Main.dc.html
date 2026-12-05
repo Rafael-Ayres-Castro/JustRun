@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<title>Hoje</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+body{margin:0;font-family:Plus Jakarta Sans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1A2233;text-decoration:none}a:hover{color:#1A2233}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-0.03em}
+.press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}.press:active{transform:scale(0.97)}
+.bar{transform-origin:bottom;animation:barIn 600ms cubic-bezier(0.23,1,0.32,1) both}
+@keyframes barIn{from{transform:scaleY(0.04);opacity:0}to{transform:scaleY(1);opacity:1}}
+.route{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1200ms cubic-bezier(0.77,0,0.175,1) 200ms forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.rise{animation:rise 400ms cubic-bezier(0.23,1,0.32,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fill{transform-origin:left;animation:fillX 900ms cubic-bezier(0.23,1,0.32,1) 300ms both}
+@keyframes fillX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.bar,.rise,.fill{animation:fade 200ms ease both}.route{animation:none;stroke-dashoffset:0}@keyframes fade{from{opacity:0}to{opacity:1}}}
+</style>
+</helmet>
+<div style="width:390px;height:1260px;position:relative;overflow:hidden;background:#F5F8FE;color:#1A2233;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:14px;padding:56px 16px 120px">
+
+<header class="rise" style="display:flex;justify-content:space-between;align-items:flex-start;padding:0 4px 6px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<span style="font-size:14px;font-weight:500;color:#5B6475">Sexta, 4 de dezembro</span>
+<h1 style="margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-0.03em">Bom dia, Rafael</h1>
+</div>
+<a href="Garmin.dc.html" class="press" aria-label="Garmin sincronizado há 2 minutos" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:#fff;font-size:13px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,0.05)">
+<span style="width:8px;height:8px;border-radius:50%;background:#16A34A"></span>Garmin
+</a>
+</header>
+
+<section class="rise" style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:18px;animation-delay:40ms">
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:13px;font-weight:600;color:#5B6475">Esta semana</span>
+<div style="display:flex;align-items:baseline;gap:6px"><span class="num" style="font-size:44px;font-weight:700;line-height:1">21,4</span><span style="font-size:18px;font-weight:700">km</span></div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;color:#5B6475">
+<span><b class="num" style="color:#1A2233">3</b> de 4 treinos</span>
+<span>meta 37 km</span>
+</div>
+</div>
+<div style="display:flex;gap:4px;height:6px">
+<div style="flex:8;background:#2563EB;border-radius:3px"></div>
+<div style="flex:5.2;background:#2563EB;border-radius:3px"></div>
+<div style="flex:8.2;background:#2563EB;border-radius:3px"></div>
+<div style="flex:16;background:#E6ECF7;border-radius:3px"></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;height:128px;gap:8px;border-bottom:1px solid #EDF1F8">
+<div style="display:flex;justify-content:center"><div class="bar" style="width:28px;height:62px;background:#2563EB;border-radius:8px 8px 4px 4px;animation-delay:100ms"></div></div>
+<div></div>
+<div style="display:flex;justify-content:center"><div class="bar" style="width:28px;height:40px;background:#2563EB;border-radius:8px 8px 4px 4px;animation-delay:140ms"></div></div>
+<div style="display:flex;justify-content:center"><div class="bar" style="width:28px;height:64px;background:#2563EB;border-radius:8px 8px 4px 4px;animation-delay:180ms"></div></div>
+<div></div>
+<div style="display:flex;justify-content:center"><div class="bar" style="width:28px;height:124px;box-sizing:border-box;border:2px dashed #93B4F5;border-radius:8px 8px 4px 4px;animation-delay:220ms"></div></div>
+<div></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;font-size:12px;font-weight:500;color:#5B6475;text-align:center;margin-top:-10px">
+<span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span style="justify-self:center;background:#2563EB;color:#fff;border-radius:999px;padding:1px 8px;font-weight:600">Sex</span><span>Sáb</span><span>Dom</span>
+</div>
+</section>
+
+<a href="Treino.dc.html" class="press rise" style="display:flex;flex-direction:column;background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;overflow:hidden;animation-delay:80ms">
+<svg sc-camel-view-box="0 0 358 150" width="358" height="150" role="img" aria-label="Mapa do percurso na Lagoa Rodrigo de Freitas" style="display:block;background:#EDF0F5">
+<rect x="0" y="0" width="90" height="60" rx="10" fill="#C9EED3"></rect><rect x="290" y="100" width="80" height="60" rx="10" fill="#C9EED3"></rect>
+<path d="M0 18 L358 8 M0 142 L358 148 M36 0 L58 150 M318 0 L304 150 M160 0 L170 18" stroke="#fff" stroke-width="6" fill="none"></path>
+<path d="M124 42 C154 22 222 24 252 47 C282 70 287 106 257 121 C227 136 172 133 142 119 C107 103 98 62 124 42 Z" fill="#CFE1F7"></path>
+<path class="route" sc-camel-path-length="1" d="M114 34 C150 10 230 12 264 41 C298 71 298 117 262 131 C224 147 168 145 134 129 C94 111 84 57 114 34 Z" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="114" cy="34" r="6" fill="#fff" stroke="#2563EB" stroke-width="3"></circle>
+</svg>
+<div style="padding:16px 20px 20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:13px;font-weight:600;color:#5B6475">Último treino · Quinta, 06:12</span>
+<span style="font-size:17px;font-weight:700">Tempo run na Lagoa</span>
+</div>
+<span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#EAF1FE;color:#1D4ED8">Tempo</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="#2563EB"></path><circle cx="12" cy="10" r="2.6" fill="#fff"></circle></svg><span class="num" style="font-size:20px;font-weight:700">8,21</span><span style="font-size:12px;color:#5B6475">km</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2563EB"></circle><path d="M12 7v5l3 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="num" style="font-size:20px;font-weight:700">39:58</span><span style="font-size:12px;color:#5B6475">tempo</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#A855F7"></circle><rect x="10" y="1.5" width="4" height="3" rx="1" fill="#A855F7"></rect><path d="M12 13l3.5-3.5" stroke="#fff" stroke-width="2" stroke-linecap="round"></path></svg><span class="num" style="font-size:20px;font-weight:700">4'52"</span><span style="font-size:12px;color:#5B6475">/km</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z" fill="#EF4444"></path></svg><span class="num" style="font-size:20px;font-weight:700">158</span><span style="font-size:12px;color:#5B6475">bpm méd.</span></div>
+</div>
+</div>
+</a>
+
+<section class="rise" style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);color:#1A2233;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;animation-delay:120ms">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:4px">
+<span style="font-size:13px;font-weight:600;color:#5B6475">Próximo · Sábado, 06:00</span>
+<span style="font-size:22px;font-weight:700;letter-spacing:-0.02em">Longão 16 km</span>
+<span style="font-size:14px;color:#5B6475">Ritmo leve 5'20"–5'35"/km · Aterro do Flamengo</span>
+</div>
+<svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+</div>
+<button class="press" style="height:46px;border:0;border-radius:14px;background:#2563EB;color:#fff;font:600 15px Plus Jakarta Sans,system-ui;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">
+<svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"></rect><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"></path></svg>
+Enviar treino ao relógio
+</button>
+</section>
+
+<a href="Evolucao.dc.html" class="press rise" style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;animation-delay:160ms">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:13px;font-weight:600;color:#5B6475">Meta · Meia maratona sub 1:40</span>
+<span style="font-size:12px;font-weight:600;color:#5B6475">meados de 2027</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span class="num" style="font-size:34px;font-weight:700;line-height:1">1:44:06</span>
+<span style="font-size:13px;color:#5B6475">previsão atual (Garmin)</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+<span class="num" style="font-size:20px;font-weight:700;color:#1D4ED8">−4:06</span>
+<span style="font-size:13px;color:#5B6475">para a meta</span>
+</div>
+</div>
+<div style="position:relative;height:10px;border-radius:5px;background:#F0F4FB;overflow:hidden">
+<div class="fill" style="position:absolute;inset:0;width:78%;border-radius:5px;background:#2563EB"></div>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#5B6475"><span>Ritmo alvo 4'44"/km</span><span>Hoje 4'56"/km</span></div>
+</a>
+
+</div>
+
+<nav aria-label="Navegação principal" style="position:absolute;left:0;right:0;bottom:0;height:92px;padding:8px 16px 26px;box-sizing:border-box;background:rgba(255,255,255,0.78);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid rgba(0,0,0,0.06);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center">
+<a href="Main.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#2563EB">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Hoje</a>
+<a href="Historico.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Treinos</a>
+<a href="Corrida.dc.html" class="press" aria-label="Começar corrida" style="justify-self:center;width:60px;height:60px;border-radius:50%;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,99,235,0.32)">
+<svg width="28" height="28" sc-camel-view-box="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"></path></svg></a>
+<a href="Evolucao.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>Evolução</a>
+<a href="Garmin.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#5B6475">
+<svg width="24" height="24" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"></rect><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4"></path></svg>Garmin</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:1260}}">
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+
+
+</body></html>

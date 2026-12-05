@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<title>Detalhe do treino</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Plus Jakarta Sans,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1A2233;text-decoration:none}a:hover{color:#1A2233}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-0.03em}
+.press{transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}.press:active{transform:scale(0.97)}
+.route{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1400ms cubic-bezier(0.77,0,0.175,1) 150ms forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.split{transform-origin:left;animation:grow 600ms cubic-bezier(0.23,1,0.32,1) both}
+@keyframes grow{from{transform:scaleX(0.05)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.route{animation:none;stroke-dashoffset:0}.split{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;min-height:1740px;position:relative;background:#F5F8FE;color:#1A2233">
+
+<div style="position:relative;height:340px">
+<svg sc-camel-view-box="0 0 390 340" width="390" height="340" role="img" aria-label="Percurso completo de 8,21 km em volta da Lagoa Rodrigo de Freitas" style="display:block">
+<rect width="390" height="340" fill="#EDF0F5"></rect>
+<rect x="-10" y="230" width="140" height="120" rx="16" fill="#C9EED3"></rect><rect x="300" y="-10" width="100" height="120" rx="16" fill="#C9EED3"></rect>
+<g stroke="#fff" stroke-width="7" fill="none"><path d="M0 40 L390 26 M0 318 L390 330 M40 0 L64 340 M352 0 L336 340"></path></g>
+<path d="M140 92 C182 62 262 66 296 100 C330 136 332 196 300 224 C266 252 196 256 156 236 C110 212 98 124 140 92 Z" fill="#CFE1F7"></path>
+<path class="route" sc-camel-path-length="1" d="M128 80 C176 42 272 46 312 90 C352 134 352 210 312 240 C270 272 190 276 144 252 C90 224 78 116 128 80 Z" fill="none" stroke="#2563EB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+<circle cx="128" cy="80" r="7" fill="#fff" stroke="#2563EB" stroke-width="3"></circle>
+<g font-family="Plus Jakarta Sans,system-ui" font-size="11" font-weight="700" text-anchor="middle">
+<circle cx="236" cy="54" r="11" fill="#1A2233"></circle><text x="236" y="58" fill="#fff">2</text>
+<circle cx="344" cy="170" r="11" fill="#1A2233"></circle><text x="344" y="174" fill="#fff">4</text>
+<circle cx="222" cy="268" r="11" fill="#1A2233"></circle><text x="222" y="272" fill="#fff">6</text>
+<circle cx="88" cy="170" r="11" fill="#1A2233"></circle><text x="88" y="174" fill="#fff">8</text>
+</g>
+<text x="218" y="168" font-family="Plus Jakarta Sans,system-ui" font-size="12" font-weight="600" fill="#41677F" text-anchor="middle">Lagoa Rodrigo de Freitas</text>
+</svg>
+<div style="position:absolute;top:52px;left:16px;right:16px;display:flex;justify-content:space-between">
+<a href="Main.dc.html" class="press" aria-label="Voltar" style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
+<svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<button class="press" aria-label="Compartilhar" style="width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);cursor:pointer;color:#1A2233">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"></path><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg></button>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:14px;padding:0 16px 40px;margin-top:-28px;position:relative">
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:18px;box-shadow:0 4px 20px rgba(0,0,0,0.06)">
+<div style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#EAF1FE;color:#1D4ED8">Tempo</span><span style="font-size:13px;color:#5B6475">Quinta, 3 dez · 06:12</span></div>
+<h1 style="margin:4px 0 0;font-size:26px;font-weight:700;letter-spacing:-0.03em;line-height:1.15">Tempo run na Lagoa</h1>
+<span style="font-size:13px;color:#5B6475">Importado do Garmin · sincronizado às 06:54</span>
+</div>
+<div style="display:flex;align-items:baseline;gap:6px"><span class="num" style="font-size:56px;font-weight:700;line-height:1">8,21</span><span style="font-size:20px;font-weight:700">km</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px;column-gap:8px">
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2563EB"></circle><path d="M12 7v5l3 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="num" style="font-size:20px;font-weight:700">39:58</span><span style="font-size:12px;color:#5B6475">Tempo</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#A855F7"></circle><rect x="10" y="1.5" width="4" height="3" rx="1" fill="#A855F7"></rect><path d="M12 13l3.5-3.5" stroke="#fff" stroke-width="2" stroke-linecap="round"></path></svg><span class="num" style="font-size:20px;font-weight:700">4'52"</span><span style="font-size:12px;color:#5B6475">Ritmo médio</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z" fill="#EF4444"></path></svg><span class="num" style="font-size:20px;font-weight:700">158</span><span style="font-size:12px;color:#5B6475">FC média</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="9" rx="3" ry="5" fill="#14B8A6"></ellipse><ellipse cx="16" cy="14" rx="3" ry="5" fill="#14B8A6"></ellipse></svg><span class="num" style="font-size:20px;font-weight:700">176</span><span style="font-size:12px;color:#5B6475">Cadência spm</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><path d="M2 20l7-12 4 6 3-4 6 10z" fill="#94A3B8"></path></svg><span class="num" style="font-size:20px;font-weight:700">12 m</span><span style="font-size:12px;color:#5B6475">Elevação</span></div>
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#F97316"></path></svg><span class="num" style="font-size:20px;font-weight:700">512</span><span style="font-size:12px;color:#5B6475">kcal</span></div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#F0FDF4">
+<svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>
+<span style="font-size:13px;color:#14532D"><b>6 s/km mais rápido</b> que seu último tempo run, com FC 3 bpm menor.</span>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.02em">Parciais por km</h2><span style="font-size:12px;color:#5B6475">ritmo · FC</span></div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">1</span><div class="split" style="height:18px;width:62%;border-radius:6px;background:#BFD3FB;animation-delay:0ms"></div><span class="num" style="font-weight:700">5'12"</span><span class="num" style="color:#5B6475">141</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">2</span><div class="split" style="height:18px;width:74%;border-radius:6px;background:#7FA6F5;animation-delay:40ms"></div><span class="num" style="font-weight:700">4'58"</span><span class="num" style="color:#5B6475">152</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">3</span><div class="split" style="height:18px;width:82%;border-radius:6px;background:#2563EB;animation-delay:80ms"></div><span class="num" style="font-weight:700">4'49"</span><span class="num" style="color:#5B6475">157</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">4</span><div class="split" style="height:18px;width:84%;border-radius:6px;background:#2563EB;animation-delay:120ms"></div><span class="num" style="font-weight:700">4'47"</span><span class="num" style="color:#5B6475">159</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">5</span><div class="split" style="height:18px;width:86%;border-radius:6px;background:#2563EB;animation-delay:160ms"></div><span class="num" style="font-weight:700">4'45"</span><span class="num" style="color:#5B6475">161</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">6</span><div class="split" style="height:18px;width:85%;border-radius:6px;background:#2563EB;animation-delay:200ms"></div><span class="num" style="font-weight:700">4'46"</span><span class="num" style="color:#5B6475">162</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">7</span><div class="split" style="height:18px;width:88%;border-radius:6px;background:#2563EB;animation-delay:240ms"></div><span class="num" style="font-weight:700">4'44"</span><span class="num" style="color:#5B6475">164</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="font-weight:700">8</span><div class="split" style="height:18px;width:92%;border-radius:6px;background:#1E40AF;animation-delay:280ms"></div><span class="num" style="font-weight:700">4'41"</span><span class="num" style="color:#5B6475">168</span></div>
+<div style="display:grid;grid-template-columns:28px 1fr 44px 34px;align-items:center;gap:10px"><span style="color:#5B6475">0,21</span><div class="split" style="height:18px;width:95%;border-radius:6px;background:#1E40AF;animation-delay:320ms"></div><span class="num" style="font-weight:700">4'38"</span><span class="num" style="color:#5B6475">171</span></div>
+</div>
+<span style="font-size:12px;color:#5B6475">Split negativo: segunda metade 13 s/km mais rápida.</span>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.02em">Zonas de frequência</h2><span style="font-size:12px;color:#5B6475">máx. 174 bpm</span></div>
+<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px">
+<div style="flex:2;background:#E3E8F2"></div><div style="flex:6;background:#DCE7FD"></div><div style="flex:14;background:#7FA6F5"></div><div style="flex:16;background:#2563EB"></div><div style="flex:2;background:#1E3A8A"></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:#E3E8F2"></span><span style="flex:1">Z1 · Recuperação</span><span class="num" style="color:#5B6475">&lt;130</span><span class="num" style="width:44px;text-align:right;font-weight:700">2 min</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:#DCE7FD"></span><span style="flex:1">Z2 · Aeróbico leve</span><span class="num" style="color:#5B6475">130–145</span><span class="num" style="width:44px;text-align:right;font-weight:700">6 min</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:#7FA6F5"></span><span style="flex:1">Z3 · Aeróbico</span><span class="num" style="color:#5B6475">146–156</span><span class="num" style="width:44px;text-align:right;font-weight:700">14 min</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:#2563EB"></span><span style="flex:1;font-weight:600">Z4 · Limiar</span><span class="num" style="color:#5B6475">157–167</span><span class="num" style="width:44px;text-align:right;font-weight:700">16 min</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:#1E3A8A"></span><span style="flex:1">Z5 · Máximo</span><span class="num" style="color:#5B6475">168+</span><span class="num" style="width:44px;text-align:right;font-weight:700">2 min</span></div>
+</div>
+</section>
+
+<section style="background:#fff;border:1px solid #E6ECF7;box-shadow:0 1px 3px rgba(16,24,40,0.04);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px;font-weight:700;letter-spacing:-0.02em">Minhas anotações</h2><a href="Registrar.dc.html" class="press" style="font-size:14px;font-weight:600;color:#1D4ED8;padding:8px 0">Editar</a></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#2563EB;color:#fff">Esforço 7/10</span>
+<span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#F0F4FB">Pernas pesadas</span>
+<span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#F0F4FB">Dormi 6 h</span>
+<span style="font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:#F0F4FB">27 °C</span>
+</div>
+<p style="margin:0;font-size:15px;line-height:1.5;color:#3A4354">Começo travado nos 2 primeiros km, depois soltou. Último km bem forte, ainda com fôlego. Hidratar melhor antes do longão de sábado.</p>
+<div style="display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid #EDF1F8">
+<div style="width:40px;height:40px;border-radius:12px;background:#F0F4FB;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" sc-camel-view-box="0 0 24 24" fill="none" stroke="#1A2233" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h15a3 3 0 0 0 3-3v0a2 2 0 0 0-2-2h-4l-3-5H7v5l-4 2z"></path><path d="M3 16v3h18v-3"></path></svg></div>
+<div style="display:flex;flex-direction:column;flex:1"><span style="font-size:14px;font-weight:600">[SEU TÊNIS] · tempo</span><span style="font-size:12px;color:#5B6475">412 de 700 km de vida útil</span></div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:1740}}">
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+
+
+</body></html>
