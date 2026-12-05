@@ -174,6 +174,7 @@ button { cursor: pointer; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+.dot.off { background: #A9B2C3; }
 
 .field {
   display: flex;
@@ -200,8 +201,10 @@ button { cursor: pointer; }
 
 /* ---------------------------------------------------------------- entrada dos cards */
 
-.rise { animation: rise 400ms var(--ease-out) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Stagger de 40ms pelo índice --i. fill "backwards" (e não "both"): depois de terminar,
+   a animação solta o transform e o scale(0.97) do .press volta a funcionar no card. */
+.rise { animation: rise 400ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------------------------------------------------------------- tab bar */
 
@@ -300,7 +303,7 @@ body[data-chrome="none"] .tabbar { display: none; }
 /* ---------------------------------------------------------------- acessibilidade */
 
 @media (prefers-reduced-motion: reduce) {
-  .rise { animation: fade 200ms ease both; }
+  .rise { animation: fade 200ms ease backwards; animation-delay: 0ms; }
   .spinner { animation-duration: 1400ms; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 }

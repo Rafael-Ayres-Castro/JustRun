@@ -4,7 +4,7 @@ App pessoal de corrida para iPhone: um PWA instalado na tela inicial, com treino
 
 | Pasta | O que tem |
 | --- | --- |
-| `frontend/` | PWA em HTML, CSS e JavaScript puro |
+| `frontend/` | PWA em HTML, CSS e JavaScript puro. Na etapa 2 as telas usam dados mock (`js/mock.js`) |
 | `backend/` | API em Python + FastAPI |
 | `supabase/migrations/` | Tabelas, RLS e trigger do Supabase |
 | `design/` | As 7 telas de referência (`*.dc.html`) |
@@ -75,7 +75,7 @@ Outros comandos, rodados a partir de `backend/`:
 ## Andamento
 
 - [x] Etapa 1: estrutura, login e banco (Supabase e SQLite local)
-- [ ] Etapa 2: telas com dados mock
+- [x] Etapa 2: telas com dados mock
 - [ ] Etapa 3: API real e corrida ao vivo
 - [ ] Etapa 4: importação FIT, GPX e TCX e sincronização com o Garmin
 - [ ] Etapa 5: PWA offline

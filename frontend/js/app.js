@@ -1,7 +1,14 @@
 import { api, configureApi, getPublicConfig } from "./api.js";
 import { createAuth } from "./auth.js";
+import { fecharFolhas } from "./ui.js";
+import { anotar } from "./views/anotar.js";
+import { corrida } from "./views/corrida.js";
+import { evolucao } from "./views/evolucao.js";
+import { garmin } from "./views/garmin.js";
+import { hoje } from "./views/hoje.js";
 import { renderLogin } from "./views/login.js";
-import * as tabs from "./views/tabs.js";
+import { treino } from "./views/treino.js";
+import { treinos } from "./views/treinos.js";
 
 // iOS só aplica :active em toques se a página tiver algum listener de touch
 document.addEventListener("touchstart", () => {}, { passive: true });
@@ -9,32 +16,80 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 const view = document.getElementById("view");
 const tabbar = document.querySelector(".tabbar");
 
-// rota → [função de render, aba destacada, mostra a tab bar?]
+// #/nome/param → tela. `aba`: item destacado na tab bar; `tabs`: mostra a tab bar.
 const ROUTES = {
-  hoje: [tabs.hoje, "hoje", true],
-  treinos: [tabs.treinos, "treinos", true],
-  evolucao: [tabs.evolucao, "evolucao", true],
-  garmin: [tabs.garmin, "garmin", true],
-  corrida: [tabs.corrida, null, false],
+  hoje: { view: hoje, aba: "hoje", tabs: true },
+  treinos: { view: treinos, aba: "treinos", tabs: true },
+  evolucao: { view: evolucao, aba: "evolucao", tabs: true },
+  garmin: { view: garmin, aba: "garmin", tabs: true },
+  corrida: { view: corrida, tabs: false },
+  treino: { view: treino, tabs: false }, // #/treino/:id
+  anotar: { view: anotar, tabs: false }, // #/anotar/:id ou #/anotar/novo
 };
 
-const ctx = { auth: null, me: null };
+// Pilha das telas visitadas nesta sessão, para o "voltar" das telas sem tab bar:
+// com histórico, volta; aberto direto por link, vai para a tela de origem sem sair do app.
+const pilha = [];
+let substituindo = false;
 
-function currentRoute() {
-  const nome = location.hash.replace(/^#\/?/, "").split("/")[0];
-  return ROUTES[nome] ? nome : "hoje";
+const ctx = {
+  auth: null,
+  me: null,
+  anterior: null,
+  voltar(destino) {
+    if (pilha.length > 1) history.back();
+    else ctx.trocar(destino);
+  },
+  // Troca a tela atual sem criar entrada no histórico
+  trocar(hash) {
+    substituindo = true;
+    location.replace(hash);
+  },
+};
+
+function registrar(hash) {
+  if (substituindo) {
+    substituindo = false;
+    if (pilha.length) pilha[pilha.length - 1] = hash;
+    else pilha.push(hash);
+  } else if (pilha.length > 1 && pilha[pilha.length - 2] === hash) {
+    pilha.pop();
+  } else if (pilha.at(-1) !== hash) {
+    pilha.push(hash);
+  }
+  ctx.anterior = pilha.at(-2) ?? null;
 }
 
-function render() {
-  const [fn, aba, chrome] = ROUTES[currentRoute()];
-  document.body.dataset.chrome = chrome ? "tabs" : "none";
-  tabbar.hidden = !chrome;
+let limpar = null;
+let versao = 0;
+
+async function render() {
+  const [nome, ...params] = location.hash.replace(/^#\/?/, "").split("/");
+  const rota = ROUTES[nome] ?? ROUTES.hoje;
+  registrar(ROUTES[nome] ? location.hash : "#/hoje");
+
+  fecharFolhas();
+  try { limpar?.(); } catch (e) { console.error(e); }
+  limpar = null;
+
+  document.body.dataset.chrome = rota.tabs ? "tabs" : "none";
+  tabbar.hidden = !rota.tabs;
   for (const a of tabbar.querySelectorAll("[data-tab]")) {
-    if (a.dataset.tab === aba) a.setAttribute("aria-current", "page");
+    if (a.dataset.tab === rota.aba) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  fn(view, ctx);
-  window.scrollTo(0, 0);
+
+  const minha = ++versao;
+  try {
+    const fim = await rota.view(view, ctx, params.map(decodeURIComponent));
+    if (minha === versao) limpar = typeof fim === "function" ? fim : null;
+    else if (typeof fim === "function") fim();
+  } catch (e) {
+    console.error(e);
+    view.innerHTML = `<main class="screen"><section class="card"><p class="placeholder">Algo deu errado ao abrir esta tela.</p>
+      <a class="btn press" href="#/hoje">Ir para Hoje</a></section></main>`;
+  }
+  if (minha === versao) window.scrollTo(0, 0);
 }
 
 function showLogin() {
@@ -51,7 +106,7 @@ function enterApp() {
     try {
       ctx.me = await api("/api/me");
       if (!location.hash || location.hash.startsWith("#access_token")) history.replaceState(null, "", "#/hoje");
-      render();
+      await render();
     } finally {
       entering = null;
     }

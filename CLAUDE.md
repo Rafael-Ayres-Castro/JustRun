@@ -120,17 +120,27 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Supabase:** o projeto ainda NÃO foi criado. A migration só teve a sintaxe validada (pglast); o RLS nunca rodou num Postgres real.
 - **Para rodar:** `.venv/bin/uvicorn app.main:app --app-dir backend --reload` e abrir http://127.0.0.1:8000.
 
+### Etapa 2: CONCLUÍDA
+
+- **As 7 telas** em `frontend/js/views/`, uma por arquivo: `hoje`, `treinos`, `treino` (`#/treino/:id`), `anotar` (`#/anotar/:id` e `#/anotar/novo` para treino manual), `corrida`, `evolucao`, `garmin`. Pedaços comuns em `partes.js`. O `tabs.js` da etapa 1 saiu.
+- **Roteador** (`app.js`): rotas com parâmetro; cada view pode devolver uma função de limpeza (mapas, timers). Pilha própria de navegação: `ctx.voltar(destino)` volta no histórico ou, se a tela foi aberta direto, vai ao destino sem sair do app; `ctx.trocar(hash)` substitui a entrada atual.
+- **Dados mock** em `js/mock.js`:
+  - datas relativas a hoje e nomes de colunas do banco;
+  - cada função devolve o payload da tela (`hoje()`, `treinos()`, `treino(id)`, `evolucao(periodo)`, `garmin()`…);
+  - na etapa 3 as views trocam essas chamadas por `api()`, e os cálculos provisórios (totais, parciais, zonas, comparação) vão para o backend.
+- **Trajetos mock** em `js/mock-rotas.js`: polylines codificadas (Lagoa, Aterro, Aterro → Leme, Ipanema), geradas pelo roteador a pé do OSM. São fictícias, não são GPS do usuário. Decodificação e miniaturas SVG em `js/polyline.js`.
+- **Mapas:** Leaflet 1.9.4 servido localmente em `frontend/vendor/leaflet/` (com `LICENSE`), helpers em `js/mapa.js`. O traço é animado por WAAPI em `js/anim.js` (`getTotalLength`, não `pathLength`, por causa do Safari).
+- **Componentes** em `js/ui.js`: toast (região `aria-live`), controle segmentado com polegar deslizante e setas do teclado, interruptor e folha (bottom sheet) com o fundo `inert`.
+- **CSS:** `css/telas.css`. O `.rise` usa `--i` para o stagger e `fill-mode: backwards`: com `both`, o transform final anulava o `scale(0.97)` do `.press`.
+- **Decisões tomadas na etapa:**
+  - A corrida ao vivo abre no meio do longão do design e avança sozinha. O bpm mostra "—", e a folha diz "salvo no seu histórico", não "enviado ao Garmin".
+  - "Enviar treino ao relógio" mostra um toast de indisponível.
+  - O esforço (1 a 10) é um `role="slider"` inteiro: tocar ou arrastar escolhe, e as setas do teclado ajustam.
+  - O "Sair" do modo supabase fica no pé da tela Garmin.
+- **Para a etapa 3:** as views assíncronas não checam se a rota mudou antes de escrever no `#view`. Com o mock isso é instantâneo; com a API real, é preciso tratar.
+
 ### Próximas etapas
 
-- **Etapa 2: as 7 telas completas com dados mock**, fiéis ao `design/`.
-  - **Hoje:** km da semana contra a meta, com barras por dia; último treino com mapa; próximo treino com o botão "Enviar ao relógio" (TODO da fase 2); card da meta de meia maratona abaixo de 1:40.
-  - **Corrida ao vivo:** mapa, tempo, km, ritmo, bpm, pausar e retomar, segurar 1,5 s para finalizar e a folha "Treino salvo".
-  - **Detalhe do treino** (`#/treino/:id`): mapa, estatísticas, parciais, zonas de FC, comparação com o treino anterior parecido e anotações.
-  - **Anotar** (`#/anotar/:id`): tipo, esforço de 1 a 10, tags, tênis, notas, sono e peso. Também serve para lançar um treino manual.
-  - **Treinos:** filtros, calendário do mês, totais dos últimos 30 dias e lista por semana.
-  - **Evolução:** 3M/6M/1A, previsão, volume, ritmo, VO₂máx, status de treino e recordes.
-  - **Garmin:** status, sincronizar, interruptores, recebidos recentemente e desconectar.
-  - Mapas com Leaflet/OSM (animar o traço); miniaturas em SVG.
 - **Etapa 3: API real.**
   - CRUD de runs, notes, shoes, goals e planned_workouts.
   - Endpoints agregados por tela.
