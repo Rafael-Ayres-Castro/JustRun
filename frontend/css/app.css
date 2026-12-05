@@ -251,6 +251,12 @@ button { cursor: pointer; }
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
 }
 body[data-chrome="none"] .tabbar { display: none; }
+/* Corrida gravando: um ponto verde no botão de correr leva de volta a ela */
+.tab-run { position: relative; }
+.tab-run[data-ativa]::after {
+  content: ""; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--success); box-shadow: 0 0 0 3px #fff;
+}
 
 /* ---------------------------------------------------------------- login */
 
@@ -300,11 +306,23 @@ body[data-chrome="none"] .tabbar { display: none; }
 
 .placeholder { color: var(--text-2); font-size: 14px; margin: 0; }
 
+/* Carregando: só aparece se a API demorar mais de 250 ms (app.js). Movimento constante → linear;
+   só transform, para não repintar a cada quadro. */
+body[data-carregando]::before {
+  content: ""; position: fixed; z-index: 60; top: 0; left: 0; width: 40%; height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, var(--primary) 50%, transparent);
+  animation: carregando 900ms linear infinite;
+}
+@keyframes carregando { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
 /* ---------------------------------------------------------------- acessibilidade */
 
 @media (prefers-reduced-motion: reduce) {
   .rise { animation: fade 200ms ease backwards; animation-delay: 0ms; }
   .spinner { animation-duration: 1400ms; }
+  /* sem deslizar: uma barra fixa e esmaecida basta para dizer "carregando" */
+  body[data-carregando]::before { animation: fade 200ms ease backwards; width: 100%; opacity: 0.5; background: var(--primary); }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 }
 

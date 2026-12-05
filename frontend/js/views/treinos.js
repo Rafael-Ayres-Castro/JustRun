@@ -1,8 +1,8 @@
 // Treinos: filtro por tipo, calendário do mês, totais de 30 dias e lista por semana.
+import { api } from "../api.js";
 import { icons } from "../icons.js";
-import * as mock from "../mock.js";
-import { ligarSegmentado, segmentado } from "../ui.js";
-import { MESES, MESES_CURTOS, esc, horas, inicioDaSemana, km, num, ritmo, somaDias } from "../util.js";
+import { ligarSegmentado, segmentado, toast } from "../ui.js";
+import { MESES, MESES_CURTOS, dataLocal, esc, horas, inicioDaSemana, km, num, ritmo, somaDias } from "../util.js";
 import { linhaTreino } from "./partes.js";
 
 const FILTROS = [
@@ -16,7 +16,14 @@ const FILTROS = [
 const hojeD = new Date();
 const estado = { filtro: "todos", ano: hojeD.getFullYear(), mes: hojeD.getMonth(), semanas: 4 };
 
-export async function treinos(root) {
+const pedirCalendario = (signal) =>
+  api(`/api/telas/calendario?ano=${estado.ano}&mes=${estado.mes + 1}&filtro=${estado.filtro}`, { signal });
+const pedirLista = (signal) => api(`/api/telas/treinos?filtro=${estado.filtro}&semanas=${estado.semanas}`, { signal });
+
+export async function treinos(root, { signal }) {
+  // Os dois pedidos saem juntos, antes de montar a tela
+  const [cal0, lista0] = await Promise.all([pedirCalendario(signal), pedirLista(signal)]);
+
   root.innerHTML = `
     <main class="screen">
       <header class="screen-header rise" style="--i:0;align-items:center">
@@ -30,16 +37,24 @@ export async function treinos(root) {
   const corpo = root.querySelector("[data-corpo]");
   let pedido = 0;
 
-  const desenhar = async ({ entrada = false, soCalendario = false } = {}) => {
+  // `soCalendario`: troca de mês; `soLista`: "mostrar semanas anteriores"
+  const desenhar = async ({ soCalendario = false, soLista = false } = {}) => {
     const meu = ++pedido;
-    const d = await mock.treinos(estado);
-    if (meu !== pedido) return;
-    if (soCalendario) {
-      corpo.querySelector("[data-cal]").outerHTML = calendario(d, entrada);
-    } else {
-      corpo.innerHTML = calendario(d, entrada) + totais(d.totais, entrada) + semanas(d.semanas, entrada);
+    try {
+      const [cal, lista] = await Promise.all([
+        soLista ? null : pedirCalendario(signal),
+        soCalendario ? null : pedirLista(signal),
+      ]);
+      if (meu !== pedido) return;
+      if (soCalendario) corpo.querySelector("[data-cal]").outerHTML = calendario(cal, false);
+      else if (soLista) corpo.querySelector("[data-lista]").innerHTML = semanas(lista, false);
+      else corpo.innerHTML = conteudo(cal, lista, false);
+    } catch (e) {
+      if (e.name !== "AbortError") toast("Não foi possível atualizar. Tente de novo.");
     }
   };
+
+  corpo.innerHTML = conteudo(cal0, lista0, true);
 
   ligarSegmentado(root.querySelector(".seg"), (valor) => {
     estado.filtro = valor;
@@ -52,7 +67,9 @@ export async function treinos(root) {
     if (!b || b.disabled) return;
     if (b.dataset.acao === "mais") {
       estado.semanas += 4;
-      desenhar();
+      b.disabled = true;
+      b.textContent = "Carregando…";
+      desenhar({ soLista: true });
       return;
     }
     const m = new Date(estado.ano, estado.mes + (b.dataset.acao === "prox" ? 1 : -1), 1);
@@ -60,15 +77,23 @@ export async function treinos(root) {
     estado.mes = m.getMonth();
     desenhar({ soCalendario: true }).then(() => corpo.querySelector(`[data-acao="${b.dataset.acao}"]:not(:disabled)`)?.focus());
   });
-
-  await desenhar({ entrada: true });
 }
 
+const conteudo = (cal, lista, entrada) =>
+  calendario(cal, entrada) + totais(lista.totais, entrada) + `<div class="stack" style="gap:14px" data-lista>${semanas(lista, entrada)}</div>`;
+
+// "2025-11" → índice de mês comparável (ano·12 + mês)
+const indiceMes = (txt) => {
+  const [a, m] = txt.split("-").map(Number);
+  return a * 12 + m - 1;
+};
+
 function calendario(d, entrada) {
-  const { ano, mes, dias } = d.calendario;
-  const atual = new Date(ano, mes, 1);
-  const podeVoltar = atual > d.limites.min;
-  const podeAvancar = new Date(ano, mes + 1, 1) <= d.limites.max;
+  const { ano, dias } = d;
+  const mes = d.mes - 1; // a API conta os meses de 1 a 12
+  const atual = ano * 12 + mes;
+  const podeVoltar = atual > indiceMes(d.limites.min);
+  const podeAvancar = atual < indiceMes(d.limites.max);
   const titulo = `${MESES[mes][0].toUpperCase()}${MESES[mes].slice(1)} ${ano}`;
 
   const celulas = dias.map((x, i) => {
@@ -123,7 +148,8 @@ function totais(t, entrada) {
     </section>`;
 }
 
-function tituloSemana(inicio) {
+function tituloSemana(iso) {
+  const inicio = dataLocal(iso);
   const esta = inicioDaSemana();
   if (+inicio === +esta) return "Esta semana";
   if (+inicio === +somaDias(esta, -7)) return "Semana passada";
@@ -133,19 +159,18 @@ function tituloSemana(inicio) {
     : `${inicio.getDate()} ${MESES_CURTOS[inicio.getMonth()]} – ${fim.getDate()} ${MESES_CURTOS[fim.getMonth()]}`;
 }
 
-function semanas(lista, entrada) {
-  if (!lista.length) {
-    return `<section class="card"><p class="placeholder">Nenhum treino deste tipo ainda.</p></section>`;
+function semanas(d, entrada) {
+  if (!d.semanas.length) {
+    return `<section class="card"><p class="placeholder">${estado.filtro === "todos" ? "Nenhum treino ainda." : "Nenhum treino deste tipo ainda."}</p></section>`;
   }
-  const visiveis = lista.slice(0, estado.semanas);
-  return visiveis.map((s, i) => `
+  return d.semanas.map((s, i) => `
     <div class="list-head${entrada && i < 2 ? " rise" : ""}" style="--i:${5 + i}">
       <h2>${tituloSemana(s.inicio)}</h2><span class="num muted" style="font-size:13px">${num(s.km)} km</span>
     </div>
     <section class="card list-card${entrada && i < 2 ? " rise" : ""}" style="--i:${5 + i}">
       ${s.runs.map(linhaTreino).join("")}
     </section>`).join("")
-    + (lista.length > visiveis.length
+    + (d.tem_mais
       ? `<button type="button" class="btn-link press" data-acao="mais" style="align-self:center">Mostrar semanas anteriores</button>`
       : "");
 }

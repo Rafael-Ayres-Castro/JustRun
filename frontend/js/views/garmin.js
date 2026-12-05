@@ -1,7 +1,7 @@
 // Garmin: status do relógio, sincronizar, opções, recebidos recentemente e desconectar.
+import { api } from "../api.js";
 import { icons } from "../icons.js";
-import * as mock from "../mock.js";
-import { abrirFolha, interruptor } from "../ui.js";
+import { abrirFolha, interruptor, toast } from "../ui.js";
 import { esc, haQuanto, hora, mesmoDia, num } from "../util.js";
 
 const OPCOES = [
@@ -22,15 +22,19 @@ const relogio = (km, ativo = true) => `
   </svg>`;
 
 function rotuloSync(g) {
+  if (!g.ultima_sync) return "Ainda não sincronizou";
   const quando = haQuanto(g.ultima_sync);
-  const itens = g.itens_ultima_sync ? `${g.itens_ultima_sync} ${g.itens_ultima_sync === 1 ? "item" : "itens"}` : "nada novo";
-  return `${quando[0].toUpperCase()}${quando.slice(1)} · ${itens}`;
+  const n = g.itens_ultima_sync;
+  const itens = n == null ? "" : ` · ${n ? `${n} ${n === 1 ? "item" : "itens"}` : "nada novo"}`;
+  return `${quando[0].toUpperCase()}${quando.slice(1)}${itens}`;
 }
+
+const METODOS = { personal_api: "Conectado · chave pessoal", oauth: "Conectado · tempo real", file: "Importação por arquivo" };
 
 const quandoCurto = (d) => (mesmoDia(d, new Date()) ? hora(d) : haQuanto(d));
 
 export async function garmin(root, ctx) {
-  const g = await mock.garmin();
+  const g = await api("/api/telas/garmin", { signal: ctx.signal });
   const conta = ctx.auth?.mode === "supabase"
     ? `<p class="account muted rise" style="--i:5">Conectado como <b>${esc(ctx.me?.email ?? "")}</b> · <button type="button" class="inline-link" data-sair>Sair</button></p>`
     : "";
@@ -49,10 +53,17 @@ export async function garmin(root, ctx) {
 
   if (!g.conectado) {
     root.querySelector("[data-conectar]").addEventListener("click", async (e) => {
-      e.currentTarget.disabled = true;
-      e.currentTarget.textContent = "Conectando…";
-      await mock.garminConexao(true);
-      garmin(root, ctx);
+      const b = e.currentTarget;
+      b.disabled = true;
+      b.textContent = "Conectando…";
+      try {
+        await api("/api/garmin/conectar", { method: "POST" });
+        garmin(root, ctx);
+      } catch (err) {
+        toast(err.message);
+        b.disabled = false;
+        b.textContent = "Conectar Garmin";
+      }
     });
     return;
   }
@@ -66,21 +77,31 @@ export async function garmin(root, ctx) {
     botao.querySelector("svg").classList.add("spin");
     botao.querySelector("[data-txt]").textContent = "Sincronizando";
     status.textContent = "Buscando no Garmin Connect…";
-    await mock.garminSincronizar();
+    let novo = g;
+    try {
+      await api("/api/garmin/sync", { method: "POST" });
+      novo = await api("/api/telas/garmin");
+    } catch (e) {
+      if (botao.isConnected) toast(e.message);
+    }
     if (!botao.isConnected) return;
     botao.removeAttribute("aria-busy");
     botao.querySelector("svg").classList.remove("spin");
     botao.querySelector("[data-txt]").textContent = "Sincronizar";
-    status.textContent = rotuloSync(await mock.garmin());
+    status.textContent = rotuloSync(novo);
   });
 
   // Interruptores
   root.querySelector("[data-opcoes]").addEventListener("click", (e) => {
     const s = e.target.closest(".switch");
     if (!s) return;
+    // Muda na hora (o interruptor responde ao toque) e desfaz se a API recusar
     const ligado = s.getAttribute("aria-checked") !== "true";
     s.setAttribute("aria-checked", String(ligado));
-    mock.garminOpcao(s.dataset.chave, ligado);
+    api("/api/garmin/opcoes", { method: "PATCH", body: { opcoes: { [s.dataset.chave]: ligado } } }).catch(() => {
+      s.setAttribute("aria-checked", String(!ligado));
+      toast("Não foi possível salvar a opção.");
+    });
   });
 
   // Desconectar, com confirmação
@@ -95,10 +116,16 @@ export async function garmin(root, ctx) {
     });
     folha.el.querySelector("[data-nao]").addEventListener("click", () => folha.fechar());
     folha.el.querySelector("[data-sim]").addEventListener("click", async (e) => {
-      e.currentTarget.disabled = true;
-      await mock.garminConexao(false);
-      folha.fechar();
-      garmin(root, ctx);
+      const b = e.currentTarget;
+      b.disabled = true;
+      try {
+        await api("/api/garmin", { method: "DELETE" });
+        folha.fechar();
+        garmin(root, ctx);
+      } catch {
+        b.disabled = false;
+        toast("Não foi possível desconectar. Tente de novo.");
+      }
     });
   });
 }
@@ -110,8 +137,8 @@ function conectado(g) {
         ${relogio(g.ultimo_km)}
         <div class="stack" style="gap:4px;flex:1">
           <span style="font-size:18px;font-weight:700;letter-spacing:-0.02em">${esc(g.aparelho)}</span>
-          <span class="live-line"><span class="live" aria-hidden="true"></span>Conectado · tempo real</span>
-          <span class="muted" style="font-size:13px">Bateria ${g.bateria}% · firmware atualizado</span>
+          <span class="live-line"><span class="live" aria-hidden="true"></span>${esc(METODOS[g.metodo] ?? "Conectado")}</span>
+          ${g.bateria != null ? `<span class="muted" style="font-size:13px">Bateria ${g.bateria}%</span>` : ""}
         </div>
       </div>
       <div class="flow" aria-label="Caminho dos dados: relógio, Garmin Connect, este app">
@@ -139,6 +166,7 @@ function conectado(g) {
     <section class="card rise" style="--i:3;gap:12px" aria-label="Recebido recentemente">
       <h2>Recebido recentemente</h2>
       <div class="stack" style="gap:12px;font-size:14px">
+        ${g.recebidos.length ? "" : '<span class="muted">Nada recebido ainda.</span>'}
         ${g.recebidos.map((r) => `<div class="row-between" style="gap:12px"><span style="font-weight:600">${esc(r.texto)}</span><span class="num muted" style="flex-shrink:0">${esc(quandoCurto(r.quando))}</span></div>`).join("")}
       </div>
     </section>

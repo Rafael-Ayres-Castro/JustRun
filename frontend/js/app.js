@@ -1,5 +1,6 @@
 import { api, configureApi, getPublicConfig } from "./api.js";
 import { createAuth } from "./auth.js";
+import { continuarSeGravando, corridaAtiva } from "./gps.js";
 import { fecharFolhas } from "./ui.js";
 import { anotar } from "./views/anotar.js";
 import { corrida } from "./views/corrida.js";
@@ -62,6 +63,25 @@ function registrar(hash) {
 
 let limpar = null;
 let versao = 0;
+let controle = null;
+let timerCarregando = 0;
+
+// Só mostra que está carregando se demorar: em respostas rápidas, nenhum indicador pisca
+function carregando(sim) {
+  clearTimeout(timerCarregando);
+  if (sim) timerCarregando = setTimeout(() => { document.body.dataset.carregando = ""; }, 250);
+  else delete document.body.dataset.carregando;
+}
+
+function telaDeErro(e) {
+  const msg = e?.status === 0 ? "Sem conexão com o servidor." : "Algo deu errado ao abrir esta tela.";
+  view.innerHTML = `<main class="screen"><section class="card rise" role="alert">
+      <h1 style="margin:0;font-size:22px;letter-spacing:-0.02em">Não deu para carregar</h1>
+      <p class="muted" style="margin:0">${msg}</p>
+      <button type="button" class="btn press" data-tentar>Tentar de novo</button>
+      <a class="btn-link press" href="#/hoje" style="align-self:center">Ir para Hoje</a></section></main>`;
+  view.querySelector("[data-tentar]").addEventListener("click", render);
+}
 
 async function render() {
   const [nome, ...params] = location.hash.replace(/^#\/?/, "").split("/");
@@ -72,22 +92,31 @@ async function render() {
   try { limpar?.(); } catch (e) { console.error(e); }
   limpar = null;
 
+  // A tela anterior pode ainda estar esperando a API: cancela, para ela não escrever por cima
+  controle?.abort();
+  controle = new AbortController();
+  const tela = Object.create(ctx, { signal: { value: controle.signal } });
+
   document.body.dataset.chrome = rota.tabs ? "tabs" : "none";
   tabbar.hidden = !rota.tabs;
   for (const a of tabbar.querySelectorAll("[data-tab]")) {
     if (a.dataset.tab === rota.aba) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  tabbar.querySelector(".tab-run").toggleAttribute("data-ativa", !!corridaAtiva());
 
   const minha = ++versao;
+  carregando(true);
   try {
-    const fim = await rota.view(view, ctx, params.map(decodeURIComponent));
+    const fim = await rota.view(view, tela, params.map(decodeURIComponent));
     if (minha === versao) limpar = typeof fim === "function" ? fim : null;
     else if (typeof fim === "function") fim();
   } catch (e) {
+    if (e?.name === "AbortError" || minha !== versao) return;
     console.error(e);
-    view.innerHTML = `<main class="screen"><section class="card"><p class="placeholder">Algo deu errado ao abrir esta tela.</p>
-      <a class="btn press" href="#/hoje">Ir para Hoje</a></section></main>`;
+    telaDeErro(e);
+  } finally {
+    if (minha === versao) carregando(false);
   }
   if (minha === versao) window.scrollTo(0, 0);
 }
@@ -105,6 +134,7 @@ function enterApp() {
   entering ??= (async () => {
     try {
       ctx.me = await api("/api/me");
+      continuarSeGravando();
       if (!location.hash || location.hash.startsWith("#access_token")) history.replaceState(null, "", "#/hoje");
       await render();
     } finally {

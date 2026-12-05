@@ -137,26 +137,46 @@ Trabalhe por etapas. Ao fim de cada uma:
   - "Enviar treino ao relógio" mostra um toast de indisponível.
   - O esforço (1 a 10) é um `role="slider"` inteiro: tocar ou arrastar escolhe, e as setas do teclado ajustam.
   - O "Sair" do modo supabase fica no pé da tela Garmin.
-- **Para a etapa 3:** as views assíncronas não checam se a rota mudou antes de escrever no `#view`. Com o mock isso é instantâneo; com a API real, é preciso tratar.
+
+### Etapa 3: CONCLUÍDA
+
+- **Cálculos** em `backend/app/calc/`, funções puras:
+  - `geo.py`: haversine, polyline (encode/decode) e Douglas-Peucker;
+  - `metricas.py`: ritmo, série e parciais a partir dos pontos de GPS, filtro de saltos, melhor trecho contínuo (sobre a curva das parciais), Riegel, zonas de FC (70/78/84/90% da FC máx.) e treino parecido anterior (mesmo tipo, distância ±25%);
+  - `agregados.py`: totais, semanas, baldes 3M/6M/1A, projeção da meta (regressão amortecida) e progresso.
+- **Repositórios:**
+  - `repo/_comum.py`: CRUD genérico e datas sempre em UTC. O SQLite descarta o fuso, então a conversão é feita antes de gravar.
+  - `repo/runs.py`, `repo/notes.py` (anotações e tênis) e `repo/planos.py` (metas, planejados, saúde e Garmin).
+- **Telas:** `app/telas.py` monta o payload de cada uma; `routers/telas.py` expõe `/api/telas/*`.
+- **CRUD:** `routers/runs.py` (manual, `/gps` idempotente pelo id do aparelho, nota) e `routers/recursos.py` (tênis, metas, planejados, perfil, opções do Garmin).
+- **Garmin:** `/api/garmin/sync` e `/conectar` respondem 501 até a etapa 4.
+- **Previsão de prova:** a do Garmin (`health_metrics.race_predictions`, chaves `5k`, `10k`, `meia`, `maratona`) se tiver menos de 45 dias. Senão, Riegel sobre os melhores trechos de 5 a 15 km dos 90 dias anteriores.
+- **Fuso:** o cabeçalho `X-Timezone` (`deps.get_tz`). O padrão vem de `DEFAULT_TIMEZONE`.
+- **Commit antes da resposta:** `get_conn` é usado com `Depends(..., scope="function")`. No escopo padrão o commit saía depois da resposta, e o pedido seguinte do app (criar o treino e depois a anotação) dava 404.
+- **Seed:** `python -m app.cli seed` (só no modo local). Fica em `app/seed.py` e `app/seed_rotas.py` (os percursos fictícios que antes estavam no frontend). Gera cerca de 200 corridas, notas, 2 tênis, 2 metas, 3 planejados, 200 dias de saúde e a conexão com o Garmin.
+- **Títulos:** um treino sem título grava `title` nulo, e a tela mostra o nome do tipo, que acompanha a troca de tipo.
+- **Frontend:**
+  - `mock.js` e `mock-rotas.js` saíram; as constantes foram para `js/dominio.js`.
+  - `api.js` manda `X-Timezone`, converte datas ISO com hora em `Date` e aceita `signal`. Datas de calendário ficam como texto: use `dataLocal()`.
+  - Roteador: um `AbortController` por tela (`ctx.signal`), o que resolve a corrida entre telas assíncronas; barra de carregamento só depois de 250 ms; tela de erro com "Tentar de novo".
+  - Os percursos chegam como polyline e são decodificados no cliente. As listas recebem miniaturas simplificadas (12 m).
+- **Corrida ao vivo:**
+  - `js/gps.js` é um módulo fora das telas (o GPS continua durante a navegação) com o estado no `localStorage`.
+  - Pontos: precisão até 25 m, passo mínimo de 4 m, no máximo 9 m/s. O ritmo atual é a média dos últimos 30 s.
+  - Wake Lock enquanto grava. Os trechos entre pausas são separados, e o tempo de cada ponto é o de movimento.
+  - A tela tem os estados pronta, correndo, pausada e finalizada. Se salvar falhar, a corrida fica guardada para "Tentar de novo". Corridas com menos de 50 m oferecem "Descartar".
+  - Hoje mostra uma faixa "Corrida em andamento", e o play da tab bar ganha um ponto verde.
+- **Testes:** 54 no total (`test_calc.py` e `test_api.py`, mais os 15 da etapa 1).
+- **Para testar o GPS no navegador:** Playwright com `geolocation`, `permissions=["geolocation"]` e `context.set_geolocation()` a cada segundo. O `watchPosition` recebe as mudanças.
 
 ### Próximas etapas
 
-- **Etapa 3: API real.**
-  - CRUD de runs, notes, shoes, goals e planned_workouts.
-  - Endpoints agregados por tela.
-  - Cálculos no backend, em funções puras testadas com pytest: ritmo, parciais por km, totais semanais e de 30 dias, recordes (melhor trecho contínuo), previsão de prova (Riegel), zonas de FC e comparação com o treino parecido anterior.
-  - Seed com dados fictícios (comando na CLI).
-  - Corrida ao vivo:
-    - `watchPosition`, descartando pontos de baixa precisão;
-    - Wake Lock para manter a tela acesa;
-    - estado salvo em `localStorage`;
-    - salvar com `source=gps` e encaminhar para Anotar.
-  - Percurso guardado como polyline codificada.
 - **Etapa 4: Garmin.**
   - `backend/integrations/garmin.py` com uma interface comum e três fontes:
     - `FileImportSource`: upload de FIT, GPX e TCX, sem duplicar pelo id da atividade.
     - `PersonalApiSource`: sincronização com a chave pessoal; também traz VO₂máx, sono e HRV para `health_metrics`.
     - `OAuthSource`: em modo mock, com o webhook `POST /webhooks/garmin` e as variáveis de ambiente prontas.
+  - Implementar `/api/garmin/sync` e `/api/garmin/conectar` (hoje respondem 501).
   - Enviar treino ao relógio fica como TODO.
 - **Etapa 5: PWA offline.**
   - `manifest.json`, ícones e `apple-touch-icon`.

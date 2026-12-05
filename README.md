@@ -4,7 +4,7 @@ App pessoal de corrida para iPhone: um PWA instalado na tela inicial, com treino
 
 | Pasta | O que tem |
 | --- | --- |
-| `frontend/` | PWA em HTML, CSS e JavaScript puro. Na etapa 2 as telas usam dados mock (`js/mock.js`) |
+| `frontend/` | PWA em HTML, CSS e JavaScript puro |
 | `backend/` | API em Python + FastAPI |
 | `supabase/migrations/` | Tabelas, RLS e trigger do Supabase |
 | `design/` | As 7 telas de referência (`*.dc.html`) |
@@ -37,6 +37,14 @@ cp .env.example .env          # pode deixar como está: o modo local não precis
 
 Abra http://127.0.0.1:8000. A própria API serve o frontend.
 
+O banco começa vazio. Para ver as telas com um ano de treinos fictícios:
+
+```bash
+cd backend && ../.venv/bin/python -m app.cli seed
+```
+
+O `seed` apaga os dados do usuário local antes de gravar.
+
 Para testar no iPhone pela rede de casa, rode com `--host 0.0.0.0` e abra `http://IP-DO-PC:8000`. O GPS e a instalação como app exigem HTTPS, então eles só funcionam no deploy.
 
 Outros comandos, rodados a partir de `backend/`:
@@ -45,7 +53,26 @@ Outros comandos, rodados a partir de `backend/`:
 ../.venv/bin/pytest                    # testes
 ../.venv/bin/python -m app.cli status  # modo, banco e linhas por tabela
 ../.venv/bin/python -m app.cli reset   # zera o banco local
+../.venv/bin/python -m app.cli seed    # troca os dados locais por treinos fictícios
 ```
+
+## API
+
+A documentação interativa fica em http://127.0.0.1:8000/docs.
+
+- **Telas** (`/api/telas/...`): `hoje`, `treinos`, `calendario`, `treino/{id}`, `anotar/{id|novo}`, `evolucao`, `garmin` e `corrida`. Cada uma devolve tudo o que a tela mostra, já calculado no backend.
+- **CRUD:** `/api/runs` (com `/gps` e `/{id}/note`), `/api/shoes`, `/api/goals`, `/api/planned`, `PATCH /api/me` e `/api/garmin/opcoes`.
+- **Fuso:** o app manda o cabeçalho `X-Timezone`, e "hoje", "semana" e o calendário usam esse fuso. Sem o cabeçalho, vale `DEFAULT_TIMEZONE`.
+- **Cálculos:** ficam em `backend/app/calc/`, como funções puras testadas. São eles: ritmo, parciais por km, totais, melhor trecho contínuo, Riegel, zonas de FC, comparação com o treino parecido anterior e projeção da meta.
+
+## Corrida ao vivo
+
+- A gravação usa `watchPosition` e descarta pontos com precisão pior que 25 m e saltos acima de 9 m/s.
+- O Wake Lock mantém a tela acesa.
+- O estado fica no `localStorage`. Navegar pelo app ou recarregar a página não perde a corrida.
+- Ao salvar, o backend recalcula a distância, as parciais e o percurso a partir dos pontos.
+- O id da corrida é gerado no aparelho. Se o envio for repetido, a corrida não duplica.
+- **Limite do iOS:** com a tela travada, o PWA não recebe GPS. O trecho sem pontos vira uma reta.
 
 ## Usar com o Supabase
 
@@ -76,6 +103,6 @@ Outros comandos, rodados a partir de `backend/`:
 
 - [x] Etapa 1: estrutura, login e banco (Supabase e SQLite local)
 - [x] Etapa 2: telas com dados mock
-- [ ] Etapa 3: API real e corrida ao vivo
+- [x] Etapa 3: API real e corrida ao vivo
 - [ ] Etapa 4: importação FIT, GPX e TCX e sincronização com o Garmin
 - [ ] Etapa 5: PWA offline

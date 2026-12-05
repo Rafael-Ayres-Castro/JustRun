@@ -1,26 +1,30 @@
 // Anotar (#/anotar/:id): tipo, esforço, sensações, tênis, notas, sono e peso.
 // Em #/anotar/novo também lança um treino manual (data, distância e tempo).
-import * as mock from "../mock.js";
+import { ApiError, api } from "../api.js";
+import { SENTIMENTOS, TIPOS } from "../dominio.js";
 import { toast } from "../ui.js";
 import { DIAS, diaMes, duracao, esc, hora, inicioDoDia, km, lerDuracao, lerNumero, mesmoDia, num, ritmo, somaDias } from "../util.js";
 import { naoEncontrado } from "./partes.js";
 
 const RAMPA = ["#E4ECFE", "#D6E3FD", "#C7D9FC", "#AFC8FA", "#93B4F5", "#7FA6F5", "#3B76F0", "#2563EB", "#1D4ED8", "#1E3A8A"];
 const ESFORCO = ["Muito leve", "Muito leve", "Leve", "Leve", "Moderado", "Moderado", "Duro", "Duro", "Muito duro", "Máximo"];
-const FORTES = ["tempo", "intervalado", "prova"];
 
 export async function anotar(root, ctx, [id]) {
-  const d = await mock.anotacao(id);
-  if (!d) {
+  let d;
+  try {
+    d = await api(`/api/telas/anotar/${encodeURIComponent(id)}`, { signal: ctx.signal });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) throw e;
     root.innerHTML = naoEncontrado("Esse treino não existe ou foi apagado.");
     return;
   }
   const novo = id === "novo";
   const n = d.note ?? {};
-  let tipo = d.run?.run_type ?? "leve";
+  const tipoOriginal = d.run?.run_type ?? "leve";
+  let tipo = tipoOriginal;
   let esforco = n.effort ?? 6;
   const sentimentos = new Set(n.feel_tags ?? []);
-  const tenisPadrao = n.shoe_id ?? (FORTES.includes(tipo) ? "s2" : "s1");
+  const tenisPadrao = n.shoe_id ?? d.tenis_sugerido;
   const voltar = () => ctx.voltar(novo ? "#/treinos" : `#/treino/${id}`);
 
   root.innerHTML = `
@@ -37,7 +41,7 @@ export async function anotar(root, ctx, [id]) {
         <section class="card" aria-labelledby="t-tipo">
           <h2 id="t-tipo">Tipo de treino</h2>
           <div class="chips" role="group" aria-labelledby="t-tipo" data-tipos>
-            ${Object.entries(mock.TIPOS).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}
+            ${Object.entries(TIPOS).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}
           </div>
         </section>
 
@@ -56,7 +60,7 @@ export async function anotar(root, ctx, [id]) {
         <section class="card" aria-labelledby="t-sent">
           <h2 id="t-sent">Como você se sentiu?</h2>
           <div class="chips" role="group" aria-labelledby="t-sent" data-sentimentos>
-            ${mock.SENTIMENTOS.map((s) => `<button type="button" class="chip press" aria-pressed="${sentimentos.has(s)}">${esc(s)}</button>`).join("")}
+            ${[...new Set([...SENTIMENTOS, ...sentimentos])].map((s) => `<button type="button" class="chip press" aria-pressed="${sentimentos.has(s)}">${esc(s)}</button>`).join("")}
           </div>
         </section>
 
@@ -121,6 +125,14 @@ export async function anotar(root, ctx, [id]) {
   };
 
   let salvando = false;
+  let criado = null; // treino manual já gravado: se a anotação falhar, tentar de novo não duplica
+  const botaoGrande = form.querySelector(".btn-lg");
+  const ocupado = (sim) => {
+    salvando = sim;
+    form.querySelectorAll("button[type=submit]").forEach((b) => { b.disabled = sim; });
+    botaoGrande.textContent = sim ? "Salvando…" : novo ? "Salvar treino" : "Salvar anotação";
+  };
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (salvando) return;
@@ -132,7 +144,7 @@ export async function anotar(root, ctx, [id]) {
     if (f.peso.value.trim() && (peso == null || peso < 20 || peso > 300)) return falhar("Peso deve ficar entre 20 e 300 kg.", "peso");
 
     let manual = null;
-    if (novo) {
+    if (novo && !criado) {
       const dist = lerNumero(f.distancia.value);
       const seg = lerDuracao(f.tempo.value);
       const fc = lerNumero(f.fc.value);
@@ -145,28 +157,37 @@ export async function anotar(root, ctx, [id]) {
       if (seg == null) return falhar("Informe o tempo como 45:30 ou 1:02:47.", "tempo");
       if (seg / dist < 120 || seg / dist > 1200) return falhar("Distância e tempo não batem: confira os dois.", "tempo");
       if (f.fc.value.trim() && (fc == null || fc < 20 || fc > 250)) return falhar("FC média deve ficar entre 20 e 250 bpm.", "fc");
-      manual = { started_at: inicio, distance_m: Math.round(dist * 1000), duration_s: seg, avg_hr: fc ? Math.round(fc) : null, title: f.titulo.value.trim(), run_type: tipo };
+      manual = {
+        started_at: inicio.toISOString(), distance_m: Math.round(dist * 1000), duration_s: seg,
+        avg_hr: fc ? Math.round(fc) : null, title: f.titulo.value.trim() || null, run_type: tipo,
+      };
     }
 
-    salvando = true;
-    form.querySelectorAll("button[type=submit]").forEach((b) => { b.disabled = true; });
-    form.querySelector(".btn-lg").textContent = "Salvando…";
+    ocupado(true);
     try {
-      const runId = novo ? await mock.criarTreinoManual(manual) : id;
-      await mock.salvarAnotacao(runId, {
-        run_type: tipo, effort: esforco, feel_tags: [...sentimentos], notes: f.notas.value.trim(),
-        sleep_hours: sono, weight_kg: peso, shoe_id: f.tenis.value || null,
+      let runId = novo ? criado : id;
+      if (manual) {
+        criado = (await api("/api/runs", { method: "POST", body: manual })).id;
+        runId = criado;
+      } else if (tipo !== tipoOriginal || (novo && criado)) {
+        await api(`/api/runs/${runId}`, { method: "PATCH", body: { run_type: tipo } });
+      }
+      await api(`/api/runs/${runId}/note`, {
+        method: "PUT",
+        body: {
+          effort: esforco, feel_tags: [...sentimentos], notes: f.notas.value.trim() || null,
+          sleep_hours: sono, weight_kg: peso, temperature_c: n.temperature_c ?? null, shoe_id: f.tenis.value || null,
+        },
       });
       // Veio do detalhe deste treino: volta para ele. Senão, troca o formulário pelo detalhe
       // no histórico, para "voltar" no detalhe não reabrir a anotação.
       if (ctx.anterior === `#/treino/${runId}`) history.back();
       else ctx.trocar(`#/treino/${runId}`);
       toast(novo ? "Treino salvo." : "Anotação salva.");
-    } catch {
-      salvando = false;
-      form.querySelectorAll("button[type=submit]").forEach((b) => { b.disabled = false; });
-      form.querySelector(".btn-lg").textContent = novo ? "Salvar treino" : "Salvar anotação";
-      falhar("Não foi possível salvar. Tente de novo.");
+    } catch (e) {
+      ocupado(false);
+      const msg = e instanceof ApiError && e.status === 422 ? `Confira os dados: ${e.message}.` : "Não foi possível salvar. Tente de novo.";
+      falhar(criado ? `O treino foi salvo, mas a anotação não. ${msg}` : msg);
     }
   });
 }

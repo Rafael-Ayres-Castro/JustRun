@@ -279,7 +279,7 @@
   display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 @keyframes pulse { from { transform: scale(1); opacity: 0.5; } to { transform: scale(3.2); opacity: 0; } }
-.run[data-pausado] .pos-pulse { animation: none; opacity: 0; }
+.run:not([data-estado="correndo"]) .pos-pulse { animation: none; opacity: 0; }
 
 /* ---------------------------------------------------------------- Anotar */
 
@@ -352,7 +352,7 @@
   font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.04em;
   transition: opacity 200ms ease;
 }
-.run[data-pausado] .run-timer .num { opacity: 0.4; }
+.run:is([data-estado="pausada"], [data-estado="finalizada"]) .run-timer .num { opacity: 0.4; }
 .run-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; text-align: center; }
 .run-stats > div { display: flex; flex-direction: column; gap: 2px; }
 .run-stats > div:nth-child(2) { border-left: 1px solid var(--divider); border-right: 1px solid var(--divider); }
@@ -377,6 +377,16 @@
   display: flex; align-items: center; justify-content: center;
 }
 .run-ctrls .press:active { transform: scale(0.96); }
+/* Volta e Segure só valem com a corrida gravando: antes disso ficam apagados */
+.ctrl-sm.side { transition: opacity 200ms var(--ease-out), transform 160ms var(--ease-out); }
+.ctrl-sm.side:disabled { opacity: 0.35; }
+.ctrl-main:disabled { opacity: 0.6; }
+
+/* Qualidade do GPS no topo do mapa: a cor do ponto muda com a precisão */
+.map-pill .dot { transition: background-color 200ms ease; }
+.map-pill[data-nivel="busca"] .dot { background: #A9B2C3; }
+.map-pill[data-nivel="fraco"] .dot { background: #D97706; }
+.map-pill[data-nivel="ruim"] .dot { background: var(--danger); }
 .run-hint { font-size: 12px; margin-top: -8px; }
 
 /* Segurar 1,5 s: o vermelho cobre o botão da esquerda para a direita (linear, deliberado);
@@ -460,6 +470,14 @@
 }
 
 /* ---------------------------------------------------------------- Garmin */
+
+/* Hoje: corrida gravando enquanto se navega pelo app */
+.live-banner {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px;
+  border-radius: 20px; background: #ECFDF3; box-shadow: inset 0 0 0 1px #BBF0CF;
+  color: var(--success-text); font-size: 13px;
+}
+.live-banner b { font-size: 15px; color: var(--text); }
 
 .live-line { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--success-text); }
 .live { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }

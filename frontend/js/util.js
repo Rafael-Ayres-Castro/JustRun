@@ -73,6 +73,12 @@ export const hora = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.
 // "3 dez"
 export const diaMes = (d) => `${d.getDate()} ${MESES_CURTOS[d.getMonth()]}`;
 
+// "2026-11-30" (data de calendário da API) → Date à meia-noite local
+export function dataLocal(iso) {
+  const [a, m, d] = String(iso).split("-").map(Number);
+  return new Date(a, m - 1, d || 1);
+}
+
 export function inicioDoDia(d = new Date()) {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);

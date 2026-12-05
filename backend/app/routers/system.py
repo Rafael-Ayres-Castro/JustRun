@@ -29,7 +29,7 @@ def config(settings: Settings = Depends(get_settings)):
 
 
 @router.get("/me", response_model=Profile)
-def me(user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_conn),
+def me(user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_conn, scope="function"),
        settings: Settings = Depends(get_settings)):
     nome = None if settings.is_local else (user.email or "").split("@")[0] or None
     perfil = profiles_repo.get_or_create(conn, user.id, nome)

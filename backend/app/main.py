@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import REPO_ROOT, get_settings
-from app.routers import system
+from app.routers import recursos, runs, system, telas
 
 
 def create_app() -> FastAPI:
@@ -22,10 +22,13 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=settings.cors_origin_list,
             allow_methods=["*"],
-            allow_headers=["Authorization", "Content-Type"],
+            allow_headers=["Authorization", "Content-Type", "X-Timezone"],
         )
 
     app.include_router(system.router)
+    app.include_router(runs.router)
+    app.include_router(recursos.router)
+    app.include_router(telas.router)
 
     # Em desenvolvimento a própria API serve o frontend (mesma origem, sem CORS).
     # Em produção o frontend vai para um host estático e SERVE_FRONTEND=false.

@@ -1,15 +1,19 @@
 // Hoje: semana contra a meta, último treino, próximo treino e meta de prova.
+import { api } from "../api.js";
+import { corridaAtiva, resumoCorrida } from "../gps.js";
 import { icons, statIcons } from "../icons.js";
 import { criarMapa, tracarRota } from "../mapa.js";
-import * as mock from "../mock.js";
+import { decode } from "../polyline.js";
 import { toast } from "../ui.js";
 import { DIAS, dataLonga, duracao, esc, haQuanto, hora, km, num, ritmo, saudacao } from "../util.js";
 import { stat } from "./partes.js";
 
-export async function hoje(root, { me }) {
-  const d = await mock.hoje();
+export async function hoje(root, { me, signal }) {
+  const d = await api("/api/telas/hoje", { signal });
   const nome = me?.display_name ? `, ${me.display_name}` : "";
   const g = d.garmin;
+  const percurso = d.ultimo?.percurso ? decode(d.ultimo.percurso) : null;
+  const aoVivo = corridaAtiva();
 
   root.innerHTML = `
     <main class="screen">
@@ -19,13 +23,14 @@ export async function hoje(root, { me }) {
           <h1 class="screen-title" style="font-size:30px">${esc(saudacao())}${esc(nome)}</h1>
         </div>
         <a href="#/garmin" class="pill press"
-          aria-label="${g.conectado ? `Garmin sincronizado ${esc(haQuanto(g.ultima_sync))}` : "Garmin desconectado"}">
+          aria-label="${g.conectado ? `Garmin sincronizado ${g.ultima_sync ? esc(haQuanto(g.ultima_sync)) : ""}` : "Garmin desconectado"}">
           <span class="dot${g.conectado ? "" : " off"}" aria-hidden="true"></span>Garmin</a>
       </header>
+      ${aoVivo ? emAndamento(aoVivo) : ""}
       ${semana(d.semana)}
-      ${d.ultimo ? ultimo(d.ultimo) : ""}
+      ${d.ultimo ? ultimo(d.ultimo, !!percurso) : vazio()}
       ${d.proximo ? proximo(d.proximo) : ""}
-      ${meta(d.meta)}
+      ${d.meta ? meta(d.meta) : ""}
     </main>`;
 
   root.querySelector("[data-relogio]")?.addEventListener("click", () =>
@@ -33,9 +38,9 @@ export async function hoje(root, { me }) {
 
   let map = null;
   const el = root.querySelector("[data-mapa]");
-  if (el && d.ultimo.percurso) {
+  if (el && percurso) {
     map = criarMapa(el);
-    tracarRota(map, d.ultimo.percurso, { ajuste: { padding: [16, 16] }, peso: 4, duracao: 1200, atraso: 200 });
+    tracarRota(map, percurso, { ajuste: { padding: [16, 16] }, peso: 4, duracao: 1200, atraso: 200 });
   }
   return () => map?.remove();
 }
@@ -50,7 +55,7 @@ function semana(s) {
     return '<div class="wk-col"></div>';
   }).join("");
   const descricao = s.dias.map((x) => `${x.rotulo}: ${x.km ? `${num(x.km)} km` : x.planejado_km ? `${num(x.planejado_km, 0)} km planejados` : "descanso"}`).join("; ");
-  const resto = Math.max(0, s.meta_km - s.km);
+  const resto = s.meta_km ? Math.max(0, s.meta_km - s.km) : 0;
 
   return `
     <section class="card rise" style="--i:1;gap:18px" aria-label="Esta semana">
@@ -61,7 +66,7 @@ function semana(s) {
         </div>
         <div class="stack muted" style="align-items:flex-end;gap:2px;font-size:13px">
           <span><b class="num" style="color:var(--text)">${s.feitos}</b> de ${s.total} treinos</span>
-          <span>meta ${num(s.meta_km, 0)} km</span>
+          ${s.meta_km ? `<span>meta ${num(s.meta_km, 0)} km</span>` : ""}
         </div>
       </div>
       <div class="wk-segs" aria-hidden="true">
@@ -75,11 +80,32 @@ function semana(s) {
     </section>`;
 }
 
-function ultimo(u) {
+// Corrida gravando (o GPS continua enquanto o app está aberto em outra tela)
+function emAndamento(c) {
+  const r = resumoCorrida(c);
+  const texto = c.estado === "finalizada" ? "Corrida não salva · toque para salvar"
+    : `${c.estado === "pausada" ? "Pausada" : "Gravando"} · ${km(r.distancia_m)} km · ${duracao(r.movimento_s)}`;
+  return `
+    <a href="#/corrida" class="live-banner press rise" style="--i:1">
+      <span class="live" aria-hidden="true"></span>
+      <span class="stack" style="gap:1px;flex:1"><b>Corrida em andamento</b><span>${esc(texto)}</span></span>
+      ${icons.next({ size: 20 })}
+    </a>`;
+}
+
+function vazio() {
+  return `
+    <section class="card rise" style="--i:2">
+      <span class="eyebrow">Último treino</span>
+      <p class="muted" style="margin:0;font-size:15px">Nenhum treino ainda. Toque no play para gravar uma corrida ou lance um treino em Treinos.</p>
+    </section>`;
+}
+
+function ultimo(u, temMapa) {
   const quando = `${DIAS[u.started_at.getDay()]}, ${hora(u.started_at)}`;
   return `
     <a href="#/treino/${esc(u.id)}" class="card card-flush press rise" style="--i:2">
-      ${u.percurso ? `<div class="card-map" data-mapa role="img" aria-label="Mapa do percurso: ${esc(u.title)}"></div>` : ""}
+      ${temMapa ? `<div class="card-map" data-mapa role="img" aria-label="Mapa do percurso: ${esc(u.title)}"></div>` : ""}
       <div class="card-body">
         <div class="row-between">
           <div class="stack" style="gap:2px">
@@ -116,7 +142,8 @@ function proximo(p) {
 }
 
 function meta(m) {
-  const falta = m.falta_s > 0 ? `−${duracao(m.falta_s)}` : "Meta batida";
+  const falta = m.falta_s == null ? "—" : m.falta_s > 0 ? `−${duracao(m.falta_s)}` : "Meta batida";
+  const fonte = m.fonte === "garmin" ? "previsão atual (Garmin)" : m.fonte ? "previsão pelos seus treinos" : "sem treinos para prever";
   return `
     <a href="#/evolucao" class="card press rise" style="--i:4">
       <div class="row-between">
@@ -125,8 +152,8 @@ function meta(m) {
       </div>
       <div class="row-between" style="align-items:flex-end">
         <div class="stack" style="gap:2px">
-          <span class="num" style="font-size:34px;font-weight:700;line-height:1">${duracao(m.previsao_s)}</span>
-          <span class="muted" style="font-size:13px">previsão atual (Garmin)</span>
+          <span class="num" style="font-size:34px;font-weight:700;line-height:1">${m.previsao_s ? duracao(m.previsao_s) : "—"}</span>
+          <span class="muted" style="font-size:13px">${fonte}</span>
         </div>
         <div class="stack" style="align-items:flex-end;gap:2px">
           <span class="num" style="font-size:20px;font-weight:700;color:var(--primary-strong)">${falta}</span>
@@ -136,6 +163,6 @@ function meta(m) {
       <div class="progress" role="progressbar" aria-label="Progresso rumo à meta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(m.progresso * 100)}">
         <div class="fill" style="width:${(m.progresso * 100).toFixed(1)}%"></div>
       </div>
-      <div class="row-between muted" style="font-size:12px"><span>Ritmo alvo ${ritmo(m.ritmo_alvo)}/km</span><span>Hoje ${ritmo(m.ritmo_atual)}/km</span></div>
+      <div class="row-between muted" style="font-size:12px"><span>Ritmo alvo ${ritmo(m.ritmo_alvo)}/km</span><span>${m.ritmo_atual ? `Hoje ${ritmo(m.ritmo_atual)}/km` : ""}</span></div>
     </a>`;
 }

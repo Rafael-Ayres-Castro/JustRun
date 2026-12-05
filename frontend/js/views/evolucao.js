@@ -1,24 +1,26 @@
 // Evolução: previsão da meia, volume, ritmo, VO₂máx, status de treino e recordes (3M/6M/1A).
+import { api } from "../api.js";
 import { desenharTraco } from "../anim.js";
-import * as mock from "../mock.js";
-import { ligarSegmentado, segmentado } from "../ui.js";
-import { MESES, MESES_CURTOS, diaMes, duracao, esc, num, ritmo } from "../util.js";
+import { ligarSegmentado, segmentado, toast } from "../ui.js";
+import { MESES, MESES_CURTOS, dataLocal, diaMes, duracao, esc, num, ritmo } from "../util.js";
 
 const PERIODOS = [{ valor: "3M", texto: "3M" }, { valor: "6M", texto: "6M" }, { valor: "1A", texto: "1A" }];
 const estado = { periodo: "3M" };
 
-export async function evolucao(root) {
-  const d = await mock.evolucao(estado.periodo);
+const pedir = (periodo, signal) => api(`/api/telas/evolucao?periodo=${periodo}`, { signal });
+
+export async function evolucao(root, { signal }) {
+  const d = await pedir(estado.periodo, signal);
   root.innerHTML = `
     <main class="screen">
       <header class="screen-header rise" style="--i:0;align-items:center">
         <h1 class="screen-title">Evolução</h1>
         ${segmentado({ rotulo: "Período", opcoes: PERIODOS, atual: estado.periodo, cls: "seg-sm" })}
       </header>
-      ${previsao(d.previsao)}
+      ${d.previsao ? previsao(d.previsao) : ""}
       <section class="card rise" style="--i:2" data-volume aria-label="Volume">${volume(d.volume)}</section>
       <section class="card rise" style="--i:3;gap:12px" data-ritmo aria-label="Ritmo médio">${cartaoRitmo(d.ritmo)}</section>
-      ${saude(d.saude)}
+      ${d.saude ? saude(d.saude) : ""}
       ${recordes(d.recordes)}
     </main>`;
 
@@ -28,7 +30,13 @@ export async function evolucao(root) {
   ligarSegmentado(root.querySelector(".seg"), async (periodo) => {
     estado.periodo = periodo;
     const meu = ++pedido;
-    const nd = await mock.evolucao(periodo);
+    let nd;
+    try {
+      nd = await pedir(periodo, signal);
+    } catch (e) {
+      if (e.name !== "AbortError") toast("Não foi possível atualizar. Tente de novo.");
+      return;
+    }
     if (meu !== pedido) return;
     atualizarVolume(root.querySelector("[data-volume]"), nd.volume);
     root.querySelector("[data-ritmo]").innerHTML = cartaoRitmo(nd.ritmo);
@@ -37,21 +45,25 @@ export async function evolucao(root) {
 
 // ---------------------------------------------------------------- previsão da meia
 
-const mesRel = (i) => {
-  const h = new Date();
-  return new Date(h.getFullYear(), h.getMonth() - 5 + i, 1);
-};
-
 function previsao(p) {
-  const serie = [...p.historico, ...p.projecao];
-  const vmax = Math.max(...serie);
-  const k = 114.8 / (vmax - p.target_time_s);
-  const y = (v) => (17.6 + (vmax - v) * k).toFixed(1);
-  const x = (i) => 10 + i * 27;
-  const hist = p.historico.map((v, i) => `${x(i)} ${y(v)}`);
+  // 6 meses de histórico (o último é hoje) + até 6 de projeção; meses sem dado ficam de fora
+  const meses = p.meses.map(dataLocal);
+  const mesRel = (i) => new Date(meses[0].getFullYear(), meses[0].getMonth() + i, 1);
   const atual = p.historico.length - 1;
-  const proj = [hist[atual], ...p.projecao.map((v, i) => `${x(atual + 1 + i)} ${y(v)}`)];
-  const fimX = x(serie.length - 1), fimY = y(serie.at(-1));
+  const serie = [...p.historico, ...p.projecao].filter((v) => v != null);
+  if (!serie.length) return "";
+  const hi = Math.max(...serie);
+  const lo = hi > p.target_time_s ? p.target_time_s : Math.min(...serie) - 60;
+  const k = 114.8 / (hi - lo || 1);
+  const y = (v) => Math.min(146, Math.max(4, 17.6 + (hi - v) * k)).toFixed(1);
+  const x = (i) => 10 + i * 27;
+  const hist = p.historico.map((v, i) => (v == null ? null : `${x(i)} ${y(v)}`)).filter(Boolean);
+  const temAtual = p.historico[atual] != null;
+  const proj = temAtual && p.projecao.length ? [hist.at(-1), ...p.projecao.map((v, i) => `${x(atual + 1 + i)} ${y(v)}`)] : [];
+  const iFim = atual + p.projecao.length;
+  const primeiroI = p.historico.findIndex((v) => v != null);
+  const ultimoI = p.historico.findLastIndex((v) => v != null);
+  const primeiro = p.historico[primeiroI];
 
   const rotulos = [0, 2, 5, 7, 9, 11].map((i) => {
     const m = mesRel(i);
@@ -63,33 +75,37 @@ function previsao(p) {
 
   const bate = p.projecao.findIndex((v) => v <= p.target_time_s);
   const quando = bate >= 0 ? mesRel(atual + 1 + bate) : null;
-  const inicio = mesRel(0);
-  const ganho = p.historico[0] - p.previsao_s;
+  const inicio = mesRel(primeiroI);
+  const ganho = p.previsao_s ? primeiro - p.previsao_s : 0;
   const alvo = p.title.replace(/^Meia maratona/i, "meia");
+  const fonte = p.fonte === "garmin" ? "previsão do Garmin" : "previsão pelos seus treinos";
+  const batida = p.previsao_s && p.previsao_s <= p.target_time_s;
 
   return `
-    <section class="card rise" style="--i:1" aria-label="Previsão da meia maratona">
+    <section class="card rise" style="--i:1" aria-label="Previsão: ${esc(p.title)}">
       <div class="row-between" style="align-items:flex-start">
         <div class="stack" style="gap:4px">
           <span class="eyebrow">Rumo à ${esc(alvo)}</span>
-          <span class="num" style="font-size:40px;font-weight:700;line-height:1">${duracao(p.previsao_s)}</span>
-          <span class="muted" style="font-size:13px">previsão hoje · era ${duracao(p.historico[0])} em ${MESES[inicio.getMonth()]}</span>
+          <span class="num" style="font-size:40px;font-weight:700;line-height:1">${p.previsao_s ? duracao(p.previsao_s) : "—"}</span>
+          <span class="muted" style="font-size:13px">${fonte}${primeiroI < atual ? ` · era ${duracao(primeiro)} em ${MESES[inicio.getMonth()]}` : ""}</span>
         </div>
         ${ganho > 0 ? `<span class="badge solid">−${duracao(ganho)}</span>` : ""}
       </div>
-      <svg class="chart" viewBox="0 0 318 150" role="img" aria-label="Previsão da meia caindo de ${duracao(p.historico[0])} em ${MESES[inicio.getMonth()]} para ${duracao(p.previsao_s)} hoje, com projeção de ${duracao(serie.at(-1))} em ${MESES[mesRel(11).getMonth()]}">
+      <svg class="chart" viewBox="0 0 318 150" role="img" aria-label="Previsão ${p.previsao_s ? `de ${duracao(p.previsao_s)} hoje` : "ainda sem dados"}${p.projecao.length ? `, com projeção de ${duracao(p.projecao.at(-1))} em ${MESES[mesRel(iFim).getMonth()]}` : ""}">
         <path d="M0 ${y(p.target_time_s)} L318 ${y(p.target_time_s)}" stroke="#F97316" stroke-width="1.5" stroke-dasharray="4 4"/>
         <text x="318" y="${(+y(p.target_time_s) - 8.4).toFixed(1)}" text-anchor="end" class="chart-meta">Meta ${duracao(p.target_time_s)}</text>
-        <path d="M${hist.join(" L")} L${x(atual)} 150 L10 150 Z" fill="rgba(37,99,235,0.10)"/>
-        <path data-linha d="M${hist.join(" L")}" fill="none" stroke="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M${proj.join(" L")}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
-        <circle cx="${x(atual)}" cy="${y(p.previsao_s)}" r="6" fill="#2563EB" stroke="#fff" stroke-width="3"/>
-        <circle cx="${fimX}" cy="${fimY}" r="4" fill="#fff" stroke="#94A3B8" stroke-width="2"/>
+        ${hist.length > 1 ? `<path d="M${hist.join(" L")} L${x(ultimoI)} 150 L${x(primeiroI)} 150 Z" fill="rgba(37,99,235,0.10)"/>
+        <path data-linha d="M${hist.join(" L")}" fill="none" stroke="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+        ${proj.length ? `<path d="M${proj.join(" L")}" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
+        <circle cx="${x(iFim)}" cy="${y(p.projecao.at(-1))}" r="4" fill="#fff" stroke="#94A3B8" stroke-width="2"/>` : ""}
+        ${temAtual ? `<circle cx="${x(atual)}" cy="${y(p.historico[atual])}" r="6" fill="#2563EB" stroke="#fff" stroke-width="3"/>` : ""}
       </svg>
       <div class="chart-x" aria-hidden="true">${rotulos}</div>
-      <p class="muted" style="margin:0;font-size:13px;line-height:1.45">${quando
-        ? `No ritmo atual de melhora, você bate a meta em <b style="color:var(--text)">${MESES[quando.getMonth()]} de ${quando.getFullYear()}</b>. `
-        : "No ritmo atual de melhora, a meta ainda não entra nos próximos 6 meses. "}Precisa sustentar ${ritmo(p.ritmo_alvo)}/km.</p>
+      <p class="muted" style="margin:0;font-size:13px;line-height:1.45">${batida
+        ? "A previsão de hoje já bate a meta. "
+        : quando
+          ? `No ritmo atual de melhora, você bate a meta em <b style="color:var(--text)">${MESES[quando.getMonth()]} de ${quando.getFullYear()}</b>. `
+          : "No ritmo atual de melhora, a meta ainda não entra nos próximos 6 meses. "}Precisa sustentar ${ritmo(p.ritmo_alvo)}/km.</p>
     </section>`;
 }
 
@@ -173,23 +189,29 @@ function cartaoRitmo(rt) {
 
 // ---------------------------------------------------------------- VO₂máx e status
 
+// Faixa geral de VO₂máx para adultos (sem considerar idade e sexo, que o app não sabe)
+const faixaVo2 = (v) => (v >= 52 ? "Superior" : v >= 47 ? "Excelente" : v >= 42 ? "Bom" : v >= 37 ? "Regular" : "Abaixo da média");
+
 function saude(s) {
-  const ganho = s.vo2max - s.vo2max_6m_antes;
+  const ganho = s.vo2max != null && s.vo2max_6m_antes != null ? Math.round(s.vo2max - s.vo2max_6m_antes) : 0;
+  const extras = [
+    s.acute_load != null ? `Carga aguda <b class="num" style="color:var(--text)">${Math.round(s.acute_load)}</b>` : "",
+    s.recovery_hours != null ? `Recuperação: <b style="color:var(--text)">${Math.round(s.recovery_hours)} h</b>` : "",
+  ].filter(Boolean).map((t) => `<span class="muted" style="font-size:12px">${t}</span>`).join("");
   return `
     <section class="grid-2" aria-label="Condicionamento">
-      <div class="mini-card rise" style="--i:4;gap:6px">
+      ${s.vo2max != null ? `<div class="mini-card rise" style="--i:4;gap:6px">
         <span class="mini-l">VO₂máx (Garmin)</span>
-        <div class="row" style="align-items:baseline;gap:6px"><span class="num" style="font-size:32px;font-weight:700;line-height:1">${s.vo2max}</span>
+        <div class="row" style="align-items:baseline;gap:6px"><span class="num" style="font-size:32px;font-weight:700;line-height:1">${Math.round(s.vo2max)}</span>
           ${ganho ? `<span style="font-size:13px;font-weight:600;color:${ganho > 0 ? "var(--success-text)" : "var(--danger-text)"}">${ganho > 0 ? "+" : ""}${ganho} em 6 meses</span>` : ""}</div>
         <div class="vo2-scale" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-        <span class="muted" style="font-size:12px">Excelente para a idade</span>
-      </div>
-      <div class="mini-card rise" style="--i:4;gap:6px">
+        <span class="muted" style="font-size:12px">Faixa ${faixaVo2(s.vo2max).toLowerCase()}</span>
+      </div>` : ""}
+      ${s.training_status || extras ? `<div class="mini-card rise" style="--i:4;gap:6px">
         <span class="mini-l">Status de treino</span>
-        <span style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">${esc(s.training_status)}</span>
-        <span class="muted" style="font-size:12px">Carga aguda <b class="num" style="color:var(--text)">${s.acute_load}</b> · ideal ${s.acute_load_ideal[0]}–${s.acute_load_ideal[1]}</span>
-        <span class="muted" style="font-size:12px">Recuperação: <b style="color:var(--text)">${s.recovery_hours} h</b></span>
-      </div>
+        <span style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">${esc(s.training_status ?? "—")}</span>
+        ${extras}
+      </div>` : ""}
     </section>`;
 }
 
@@ -197,11 +219,11 @@ function saude(s) {
 
 function recordes(lista) {
   const linha = (p) => {
-    const tempo = p.time_s ? duracao(p.time_s) : "Ainda não";
-    const quando = p.time_s ? `${p.tipo_rotulo} · ${diaMes(p.started_at)}` : `Meta: ${duracao(p.meta_s)}`;
+    const tempo = !p.time_s ? "Ainda não" : p.distance_m === 1000 ? ritmo(p.time_s) : duracao(p.time_s);
+    const quando = p.time_s ? `${p.tipo_rotulo} · ${diaMes(p.started_at)}` : p.meta_s ? `Meta: ${duracao(p.meta_s)}` : "Sem trecho tão longo";
     const corpo = `
       <span style="font-size:15px;font-weight:700">${esc(p.dist)}</span>
-      <span class="stack" style="gap:1px"><span class="num" style="font-size:17px;font-weight:700">${esc(p.dist === "1 km" ? ritmo(p.time_s) : tempo)}</span><span class="muted" style="font-size:12px">${esc(quando)}</span></span>
+      <span class="stack" style="gap:1px"><span class="num" style="font-size:17px;font-weight:700">${esc(tempo)}</span><span class="muted" style="font-size:12px">${esc(quando)}</span></span>
       <span class="num muted" style="font-size:13px;font-weight:600">${p.previsao_s ? duracao(p.previsao_s) : "—"}</span>`;
     return p.run_id
       ? `<a class="pr-row press" href="#/treino/${esc(p.run_id)}">${corpo}</a>`

@@ -1,18 +1,24 @@
 // Detalhe do treino (#/treino/:id): mapa, estatísticas, parciais, zonas de FC,
 // comparação com o treino anterior parecido e anotações.
+import { ApiError, api } from "../api.js";
+import { CORES_ZONAS } from "../dominio.js";
 import { icons, statIcons } from "../icons.js";
 import { criarMapa, marcadoresKm, tracarRota } from "../mapa.js";
-import * as mock from "../mock.js";
+import { decode } from "../polyline.js";
 import { toast } from "../ui.js";
 import { DIAS, diaMes, duracao, esc, hora, km, num, ritmo } from "../util.js";
 import { botaoMapa, naoEncontrado, stat } from "./partes.js";
 
 export async function treino(root, ctx, [id]) {
-  const r = await mock.treino(id);
-  if (!r) {
+  let r;
+  try {
+    r = await api(`/api/telas/treino/${encodeURIComponent(id)}`, { signal: ctx.signal });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) throw e;
     root.innerHTML = naoEncontrado("Esse treino não existe ou foi apagado.");
     return;
   }
+  const percurso = r.percurso ? decode(r.percurso) : null;
 
   const quando = `${DIAS[r.started_at.getDay()]}, ${diaMes(r.started_at)} · ${hora(r.started_at)}`;
   const origem = {
@@ -27,8 +33,8 @@ export async function treino(root, ctx, [id]) {
     </div>`;
 
   root.innerHTML = `
-    <main class="detail${r.percurso ? "" : " sem-mapa"}">
-      ${r.percurso
+    <main class="detail${percurso ? "" : " sem-mapa"}">
+      ${percurso
         ? `<div class="detail-map-wrap">
             <div class="detail-map" data-mapa role="img" aria-label="Percurso completo de ${km(r.distance_m)} km"></div>
             ${botoes}
@@ -46,7 +52,7 @@ export async function treino(root, ctx, [id]) {
           ${comparacao(r.comparacao)}
         </section>
         ${parciais(r.splits)}
-        ${zonas(r.hr_zone_seconds, r.max_hr)}
+        ${zonas(r.zonas, r.max_hr)}
         ${anotacoes(r)}
       </div>
     </main>`;
@@ -59,9 +65,9 @@ export async function treino(root, ctx, [id]) {
   if (el) {
     map = criarMapa(el, { interativo: "pinca" });
     // em cima ficam os botões; embaixo o card sobe 28px sobre o mapa
-    tracarRota(map, r.percurso, { ajuste: { paddingTopLeft: [36, 96], paddingBottomRight: [36, 56] }, duracao: 1400, atraso: 150 });
+    tracarRota(map, percurso, { ajuste: { paddingTopLeft: [36, 96], paddingBottomRight: [36, 56] }, duracao: 1400, atraso: 150 });
     const total = r.distance_m / 1000;
-    marcadoresKm(map, r.percurso, total, { passo: total <= 12 ? 2 : total <= 24 ? 4 : 5, duracao: 1400, atraso: 150 });
+    marcadoresKm(map, percurso, total, { passo: total <= 12 ? 2 : total <= 24 ? 4 : 5, duracao: 1400, atraso: 150 });
   }
   return () => map?.remove();
 }
@@ -142,22 +148,20 @@ function parciais(splits) {
     </section>`;
 }
 
-function zonas(seg, maxHr) {
-  if (!seg?.some((x) => x > 0)) return "";
+function zonas(zs, maxHr) {
+  if (!zs?.some((z) => z.segundos > 0)) return "";
+  const maior = Math.max(...zs.map((z) => z.segundos));
   return `
     <section class="card" aria-label="Zonas de frequência">
       <div class="row-between" style="align-items:baseline"><h2>Zonas de frequência</h2>${maxHr ? `<span class="muted" style="font-size:12px">máx. ${maxHr} bpm</span>` : ""}</div>
-      <div class="zone-bar" aria-hidden="true">${mock.ZONAS.map((z, i) => (seg[i] ? `<div style="flex:${seg[i]};background:${z.cor}"></div>` : "")).join("")}</div>
+      <div class="zone-bar" aria-hidden="true">${zs.map((z, i) => (z.segundos ? `<div style="flex:${z.segundos};background:${CORES_ZONAS[i]}"></div>` : "")).join("")}</div>
       <div class="zone-list">
-        ${mock.ZONAS.map((z, i) => {
-          const principal = seg[i] === Math.max(...seg);
-          return `<div class="zone-row">
-            <span class="zone-sw" style="background:${z.cor}" aria-hidden="true"></span>
-            <span style="flex:1${principal ? ";font-weight:600" : ""}">${z.nome} · ${z.rotulo}</span>
-            <span class="num muted">${z.faixa.replace("<", "&lt;")}</span>
-            <span class="num forte zone-min">${Math.round(seg[i] / 60)} min</span>
-          </div>`;
-        }).join("")}
+        ${zs.map((z, i) => `<div class="zone-row">
+            <span class="zone-sw" style="background:${CORES_ZONAS[i]}" aria-hidden="true"></span>
+            <span style="flex:1${z.segundos === maior ? ";font-weight:600" : ""}">${esc(z.nome)} · ${esc(z.rotulo)}</span>
+            <span class="num muted">${esc(z.faixa)}</span>
+            <span class="num forte zone-min">${Math.round(z.segundos / 60)} min</span>
+          </div>`).join("")}
       </div>
     </section>`;
 }

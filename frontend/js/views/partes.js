@@ -1,5 +1,5 @@
 // Pedaços de HTML usados por mais de uma tela.
-import { svgPath } from "../polyline.js";
+import { decode, svgPath } from "../polyline.js";
 import { DIAS_CURTOS, diaMes, esc, hora, km, ritmo } from "../util.js";
 
 // Ícone colorido + valor + rótulo (cards de treino)
@@ -9,7 +9,7 @@ export const stat = (icone, valor, rotulo) =>
 // Linha da lista de treinos, com a miniatura do percurso em SVG
 export function linhaTreino(r) {
   const quando = `${DIAS_CURTOS[r.started_at.getDay()]}, ${diaMes(r.started_at)} · ${hora(r.started_at)} · ${r.tipo_rotulo}`;
-  const d = r.percurso ? svgPath(r.percurso, 36, 5) : "";
+  const d = r.percurso ? svgPath(decode(r.percurso), 36, 5) : "";
   return `
     <a href="#/treino/${esc(r.id)}" class="run-row press">
       <span class="run-thumb" aria-hidden="true">${d

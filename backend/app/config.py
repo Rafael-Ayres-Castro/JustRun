@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     serve_frontend: bool = True
 
+    # Fuso padrão quando o app não manda o cabeçalho X-Timezone
+    default_timezone: str = "America/Sao_Paulo"
+
     @model_validator(mode="after")
     def _validar(self):
         if self.justrun_mode == "local":
