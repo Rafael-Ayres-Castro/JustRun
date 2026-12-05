@@ -118,7 +118,13 @@ def salvar_conexao_garmin(conn: Connection, user_id: uuid.UUID, campos: dict) ->
         settings = {"opcoes": dict(OPCOES_PADRAO)} | campos.pop("settings", {})
         conn.execute(sa.insert(garmin_connections).values(user_id=user_id, settings=settings, **campos))
     else:
-        settings = {"opcoes": (atual["settings"] or {}).get("opcoes", dict(OPCOES_PADRAO))} | campos.pop("settings", {})
+        antes = atual["settings"] or {}
+        settings = {"opcoes": antes.get("opcoes", dict(OPCOES_PADRAO))}
+        if "garmin_user_id" in campos and campos["garmin_user_id"] != atual["garmin_user_id"]:
+            campos["last_sync_at"] = None  # outra conta: começa do zero
+        elif antes.get("pendente_desde"):
+            settings["pendente_desde"] = antes["pendente_desde"]
+        settings |= campos.pop("settings", {})
         conn.execute(sa.update(garmin_connections).where(garmin_connections.c.user_id == user_id)
                      .values(settings=settings, **campos))
     return conexao_garmin(conn, user_id)

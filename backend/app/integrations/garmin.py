@@ -260,6 +260,7 @@ class PersonalApiSource:
     def __init__(self, cliente: ClientePersonalApi):
         self.cliente = cliente
         self.restantes = 0
+        self.pendente_desde: datetime | None = None  # início da mais antiga que ficou para depois
 
     def atividades(self, desde: datetime, ja_importadas: set[int]) -> Iterator[Atividade]:
         fim = datetime.now(timezone.utc).date() + timedelta(days=1)
@@ -278,6 +279,7 @@ class PersonalApiSource:
                 novas.append(a)
         novas.sort(key=lambda a: a.started_at)  # as mais antigas primeiro: o resto fica para a próxima
         self.restantes = max(0, len(novas) - self.MAX_POR_SYNC)
+        self.pendente_desde = novas[self.MAX_POR_SYNC].started_at if self.restantes else None
         novas = novas[: self.MAX_POR_SYNC]
 
         def completar(a: Atividade) -> Atividade:

@@ -258,7 +258,7 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
     conn.execute(sa.insert(garmin_connections).values(
         user_id=user_id, method="personal_api", device_name="Forerunner",
         settings={"opcoes": {"auto": True, "health": True, "plans": True, "live": False, "strava": False},
-                  "bateria": 68, "itens_ultima_sync": 3},
+                  "bateria": 68, "itens_ultima_sync": 3, "ficticia": True},
         last_sync_at=agora - timedelta(minutes=2), last_sync_status="ok",
     ))
 

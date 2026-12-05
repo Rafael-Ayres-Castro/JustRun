@@ -21,6 +21,7 @@ from app.integrations import garmin as gm
 from app.integrations.arquivos import ler_arquivo, ler_fit, ler_gpx, ler_tcx, nome_aparelho, titulo_util
 from app.integrations.atividade import Atividade, DiaSaude
 from app.repo import planos
+from app.seed import popular
 from tests.fit_sintetico import corrida
 
 SP = ZoneInfo("America/Sao_Paulo")
@@ -384,3 +385,47 @@ def test_oauth_desligado(make_client):
     c = make_client()
     assert c.post("/api/garmin/oauth/inicio").status_code == 404
     assert c.post("/webhooks/garmin?token=", json={}).status_code == 404
+
+
+# ---------------------------------------------------------------- janelas da sincronização
+
+def test_o_que_passa_do_limite_vem_na_proxima(make_client, monkeypatch):
+    gm._tokens.clear()
+    c = make_client(GARMIN_API_KEY="chave-de-teste")
+
+    class Varias(SessaoFalsa):
+        def get(self, url, params=None, headers=None, timeout=None):
+            if "activities/search" in url:
+                base = super().get(url, params, headers, timeout).json()
+                if not base:
+                    return _Resp(200, json=[])
+                dias = (20, 15, 10)  # todas mais antigas que a folga de 3 dias
+                return _Resp(200, json=[base[0] | {"activityId": 100000000 + d, "startTimeGMT":
+                             (self.inicio - timedelta(days=d)).strftime("%Y-%m-%d %H:%M:%S")} for d in dias])
+            if "download-service" in url:
+                return _Resp(404)
+            return super().get(url, params, headers, timeout)
+
+    monkeypatch.setattr(gm.PersonalApiSource, "MAX_POR_SYNC", 2)
+    assert _conectar_local(c, monkeypatch, Varias(_ontem())).status_code == 200
+    a = c.post("/api/garmin/sync", headers=H).json()
+    assert (a["novos"], a["restantes"]) == (2, 1)
+    b = c.post("/api/garmin/sync", headers=H).json()
+    assert (b["novos"], b["restantes"]) == (1, 0)
+
+
+def test_primeira_sincronizacao_depois_do_seed_e_completa(make_client):
+    make_client()
+    with get_engine().begin() as conn:
+        popular(conn, USER.id, SP)
+    desde = []
+
+    class Espia(gm.FileImportSource):
+        def atividades(self, quando, ja):
+            desde.append(quando)
+            return iter(())
+
+    for _ in range(2):
+        garmin_sync.sincronizar(USER, SP, get_settings(), fonte=Espia([]))
+    agora = datetime.now(timezone.utc)
+    assert (agora - desde[0]).days == 30 and (agora - desde[1]).days == 3

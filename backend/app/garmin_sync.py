@@ -204,12 +204,18 @@ def sincronizar(user: CurrentUser, tz: ZoneInfo, settings: Settings, dias: int |
         g = planos.conexao_garmin(conn, user.id)
         if g is None:
             raise SemConexao("O Garmin não está conectado.")
+        cfg = g["settings"] or {}
+        # a conexão do seed finge ter acabado de sincronizar: a primeira busca real é completa
+        ultima = None if cfg.get("ficticia") else g["last_sync_at"]
         if dias:
             desde = agora - timedelta(days=dias)
-        elif g["last_sync_at"]:
-            desde = min(g["last_sync_at"] - SOBREPOSICAO, agora - SOBREPOSICAO)
+        elif ultima:
+            desde = min(ultima - SOBREPOSICAO, agora - SOBREPOSICAO)
         else:
             desde = agora - PRIMEIRA_SYNC
+        # corridas que passaram do limite da vez anterior: a busca volta até elas
+        if cfg.get("pendente_desde"):
+            desde = min(desde, datetime.fromisoformat(cfg["pendente_desde"]))
         ja = runs_repo.ids_garmin(conn, user.id, desde - timedelta(days=1))
         opcoes = (g["settings"] or {}).get("opcoes", {})
         fc_max = fc_max_do_perfil(conn, user.id, tz)
@@ -229,8 +235,8 @@ def sincronizar(user: CurrentUser, tz: ZoneInfo, settings: Settings, dias: int |
         if opcoes.get("health", True):
             hoje = agora.astimezone(tz).date()
             inicio = max(desde.astimezone(tz).date(), hoje - timedelta(days=dias or SAUDE_PRIMEIRA_SYNC))
-            if g["last_sync_at"] and not dias:
-                inicio = max(inicio, g["last_sync_at"].astimezone(tz).date() - timedelta(days=2))
+            if ultima and not dias:
+                inicio = max(inicio, ultima.astimezone(tz).date() - timedelta(days=2))
             dias_saude = fonte.saude(inicio, hoje)
     except ChaveRecusada:
         with user_transaction(engine, user.claims) as conn:
@@ -238,6 +244,7 @@ def sincronizar(user: CurrentUser, tz: ZoneInfo, settings: Settings, dias: int |
         raise
 
     restantes = getattr(fonte, "restantes", 0)
+    pendente = getattr(fonte, "pendente_desde", None)
     with user_transaction(engine, user.claims) as conn:
         resultados = [gravar_atividade(conn, user.id, a, tz, fc_max) for a in atividades]
         n_saude = gravar_saude(conn, user.id, dias_saude)
@@ -250,5 +257,9 @@ def sincronizar(user: CurrentUser, tz: ZoneInfo, settings: Settings, dias: int |
         if aparelho:
             campos["device_name"] = aparelho
         r = resumo(resultados, n_saude, restantes)
-        planos.atualizar_conexao_garmin(conn, user.id, campos, {"itens_ultima_sync": r["itens"], "restantes": restantes})
+        novos_settings = {"itens_ultima_sync": r["itens"], "restantes": restantes,
+                          "pendente_desde": pendente.isoformat() if pendente else None}
+        if cfg.get("ficticia"):
+            novos_settings |= {"ficticia": False, "bateria": None}
+        planos.atualizar_conexao_garmin(conn, user.id, campos, novos_settings)
     return r

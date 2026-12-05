@@ -190,6 +190,9 @@ Trabalhe por etapas. Ao fim de cada uma:
   - zonas pela FC máx. do perfil quando há amostras; senão, as do relógio;
   - as chamadas à Garmin ficam fora da transação do banco.
 - **Janelas:** a primeira sincronização busca 30 dias de corridas e 14 de saúde. As seguintes partem da última, com 3 dias de folga. São no máximo 40 FIT por vez (o resto vai em `restantes`).
+  - O que passa do limite fica em `settings.pendente_desde`, e a busca seguinte volta até lá.
+  - A conexão do seed tem `settings.ficticia`: a primeira busca real nela é a completa.
+  - Conectar com outra conta Garmin zera o `last_sync_at`.
 - **Saúde:** `planos.gravar_saude` completa o dia sem apagar campos e conta só os dias que mudaram. `saude_recente(..., com="vo2max")` acha o último valor preenchido.
 - **Rotas** em `routers/garmin.py`:
   - `POST /api/garmin/conectar`, `/sync?dias=`, `/importar` (multipart `arquivos`, até 20 arquivos de 30 MB), `PATCH /opcoes`, `DELETE /api/garmin`;
@@ -210,7 +213,7 @@ Trabalhe por etapas. Ao fim de cada uma:
     - card "Importar arquivo", sem `accept`, porque no iPhone o .fit ficaria cinza.
   - `js/garmin-auto.js`: a Hoje sincroniza sozinha se a última tiver mais de 15 min, tenta no máximo a cada 5 min, e o ponto do Garmin pulsa enquanto isso. `ctx.recarregar()` remonta a tela sem perder a rolagem. O roteador ignora `?…` no hash.
 - **CLI:** `python -m app.cli garmin-sync [dias]` e `python -m app.cli importar ARQUIVO...`.
-- **Testes:** 71 no total. `tests/test_garmin.py` usa um gerador de FIT em `tests/fit_sintetico.py` e uma sessão HTTP falsa; nenhum teste fala com a Garmin. O `conftest.py` isola as variáveis `GARMIN_*`; sem isso, a chave do `.env` fazia os testes chamarem a API real.
+- **Testes:** 73 no total. `tests/test_garmin.py` usa um gerador de FIT em `tests/fit_sintetico.py` e uma sessão HTTP falsa; nenhum teste fala com a Garmin. O `conftest.py` isola as variáveis `GARMIN_*`; sem isso, a chave do `.env` fazia os testes chamarem a API real.
 - **Ficou para depois:** enviar treino ao relógio (toast de indisponível); OAuth real (os endereços estão em `garmin.py`, a conferir na documentação do programa); LiveTrack e Strava são só opções guardadas.
 
 ### Próxima etapa
