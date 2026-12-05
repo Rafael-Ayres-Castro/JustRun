@@ -27,7 +27,7 @@ from app.calc import metricas as m
 from app.config import Settings
 from app.db.engine import get_engine, user_transaction
 from app.integrations.atividade import Atividade, DiaSaude
-from app.integrations.garmin import ChaveRecusada, ClientePersonalApi, FonteGarmin, GarminErro, PersonalApiSource
+from app.integrations.garmin import ChaveRecusada, ClientePersonalApi, FonteGarmin, GarminErro, GarminIndisponivel, PersonalApiSource
 from app.repo import planos
 from app.repo import profiles as profiles_repo
 from app.repo import runs as runs_repo
@@ -39,6 +39,7 @@ TOLERANCIA_PERCURSO_M = 3.0
 DISTANCIA_MINIMA_M = 50.0
 PRIMEIRA_SYNC = timedelta(days=30)
 SAUDE_PRIMEIRA_SYNC = 14  # dias
+SAUDE_MAXIMO = 30  # dias: são 3 pedidos por dia, e o Garmin limita quem pede demais
 SOBREPOSICAO = timedelta(days=3)  # a lista do Garmin às vezes chega atrasada
 
 # Palavras no título que dizem o tipo do treino (sem acento, minúsculas)
@@ -234,10 +235,13 @@ def sincronizar(user: CurrentUser, tz: ZoneInfo, settings: Settings, dias: int |
         dias_saude: list[DiaSaude] = []
         if opcoes.get("health", True):
             hoje = agora.astimezone(tz).date()
-            inicio = max(desde.astimezone(tz).date(), hoje - timedelta(days=dias or SAUDE_PRIMEIRA_SYNC))
+            inicio = max(desde.astimezone(tz).date(), hoje - timedelta(days=min(dias or SAUDE_PRIMEIRA_SYNC, SAUDE_MAXIMO)))
             if ultima and not dias:
                 inicio = max(inicio, ultima.astimezone(tz).date() - timedelta(days=2))
-            dias_saude = fonte.saude(inicio, hoje)
+            try:
+                dias_saude = fonte.saude(inicio, hoje)
+            except GarminIndisponivel:  # as corridas já baixadas não se perdem por causa da saúde
+                log.warning("saúde do Garmin indisponível nesta sincronização", exc_info=True)
     except ChaveRecusada:
         with user_transaction(engine, user.claims) as conn:
             planos.atualizar_conexao_garmin(conn, user.id, {"last_sync_status": "chave_recusada"})

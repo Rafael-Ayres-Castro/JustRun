@@ -429,3 +429,18 @@ def test_primeira_sincronizacao_depois_do_seed_e_completa(make_client):
         garmin_sync.sincronizar(USER, SP, get_settings(), fonte=Espia([]))
     agora = datetime.now(timezone.utc)
     assert (agora - desde[0]).days == 30 and (agora - desde[1]).days == 3
+
+
+def test_falha_na_saude_nao_perde_as_corridas(make_client):
+    make_client()
+    with user_transaction(get_engine(), USER.claims) as conn:
+        planos.salvar_conexao_garmin(conn, USER.id, {"method": "file"})
+    pedidos = []
+
+    class SemSaude(gm.FileImportSource):
+        def saude(self, desde, ate):
+            pedidos.append((ate - desde).days)
+            raise gm.GarminIndisponivel("pausa")
+
+    r = garmin_sync.sincronizar(USER, SP, get_settings(), dias=90, fonte=SemSaude([("a.fit", corrida(_ontem(), 600))]))
+    assert r["novos"] == 1 and r["dias_saude"] == 0 and pedidos == [garmin_sync.SAUDE_MAXIMO]
