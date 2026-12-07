@@ -12,7 +12,7 @@
 //   Pedidos que mudam dados (POST, PATCH, DELETE) vão direto à rede.
 
 // <precache>
-const VERSAO = "9d5eb9498989";
+const VERSAO = "50395499acf4";
 const ARQUIVOS = [
   "css/app.css",
   "css/social.css",

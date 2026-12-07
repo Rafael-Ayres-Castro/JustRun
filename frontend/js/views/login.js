@@ -44,7 +44,10 @@ function mensagemDeErro(err) {
   if (m.includes("password")) return "Senha fraca. Use pelo menos 6 caracteres.";
   if (m.includes("sending") && m.includes("email")) return "Não foi possível enviar o e-mail de confirmação.";
   if (err?.status === 429) return "Muitas tentativas. Espere um minuto e tente de novo.";
-  return "Não deu certo. Tente de novo.";
+  if (m.includes("database error")) return "O banco recusou a conta. Confira os gatilhos da tabela auth.users no Supabase.";
+  if (m.includes("api key")) return "Chave do Supabase inválida. Confira a SUPABASE_ANON_KEY no Render.";
+  // Mostra o motivo original: sem ele não há como saber o que o Supabase recusou
+  return `Não deu certo: ${err?.message || "erro desconhecido"}`;
 }
 
 const campo = (id, rotulo, icone, atributos, extra = "") => `
