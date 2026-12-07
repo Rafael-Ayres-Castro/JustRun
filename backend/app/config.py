@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,6 +62,10 @@ class Settings(BaseSettings):
             faltando = [n for n in ("database_url", "supabase_url", "supabase_anon_key") if not getattr(self, n)]
             if faltando:
                 raise ValueError(f"JUSTRUN_MODE=supabase exige: {', '.join(n.upper() for n in faltando)}")
+            # Só a origem: o painel do Supabase mostra a URL com /rest/v1/, e com ela o login
+            # responde "invalid path specified in request URL"
+            u = urlsplit(self.supabase_url.strip())
+            self.supabase_url = f"{u.scheme}://{u.netloc}" if u.netloc else self.supabase_url.strip()
             if self.database_url.startswith("postgres://"):
                 self.database_url = "postgresql://" + self.database_url[len("postgres://"):]
             if self.database_url.startswith("postgresql://"):
