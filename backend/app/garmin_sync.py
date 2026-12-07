@@ -54,6 +54,7 @@ class Resultado:
     status: str  # novo | juntado | repetido | ignorado
     run: dict | None = None
     motivo: str | None = None
+    planejado: dict | None = None  # o treino do plano que esta corrida cumpriu agora
 
 
 def _sem_acento(t: str) -> str:
@@ -150,15 +151,20 @@ def gravar_atividade(conn: Connection, user_id: uuid.UUID, a: Atividade, tz: Zon
         run = runs_repo.atualizar(conn, user_id, r["id"], campos)
         if parciais or r["source"] != "garmin":
             runs_repo.salvar_parciais(conn, user_id, r["id"], parciais)
-        return Resultado("juntado", run)
+        p = None
+        if not planos.planejado_da_corrida(conn, user_id, run["id"]):
+            dia = ag.dia_local(run["started_at"], tz)
+            p = planos.vincular_corrida(conn, user_id, run, ag.meia_noite(dia, tz),
+                                        ag.meia_noite(dia + timedelta(days=1), tz))
+        return Resultado("juntado", run, planejado=p)
 
     dia = ag.dia_local(a.started_at, tz)
     inicio, fim = ag.meia_noite(dia, tz), ag.meia_noite(dia + timedelta(days=1), tz)
     pendentes = planos.listar_planejados(conn, user_id, desde=inicio, ate=fim, pendentes=True)
     campos |= {"title": a.title, "run_type": tipo_da_corrida(a, pendentes[0] if pendentes else None)}
     run = runs_repo.criar(conn, user_id, campos, parciais)
-    planos.vincular_corrida(conn, user_id, run, inicio, fim)
-    return Resultado("novo", run)
+    p = planos.vincular_corrida(conn, user_id, run, inicio, fim)
+    return Resultado("novo", run, planejado=p)
 
 
 def gravar_saude(conn: Connection, user_id: uuid.UUID, dias: list[DiaSaude]) -> int:
@@ -192,6 +198,10 @@ def resumo(resultados: list[Resultado], dias_saude: int = 0, restantes: int = 0)
         "itens": conta["novo"] + conta["juntado"] + (1 if dias_saude else 0),
         "corridas": [{"id": r.run["id"], "status": r.status} for r in resultados
                      if r.run and r.status in ("novo", "juntado")],
+        # treinos do plano marcados como feitos nesta sincronização
+        "cumpridos": [{"id": r.planejado["id"], "title": r.planejado["title"], "run_id": r.run["id"],
+                       "scheduled_for": r.planejado["scheduled_for"]}
+                      for r in resultados if r.planejado],
     }
 
 

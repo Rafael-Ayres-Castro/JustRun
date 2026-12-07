@@ -238,25 +238,38 @@ button { cursor: pointer; }
   color: var(--text-2);
 }
 .tab[aria-current="page"] { color: var(--primary); font-weight: 600; }
-.tab-run {
+/* Botão do meio: Sincronizar com o Garmin ou, sem Garmin, Adicionar treino (js/central.js).
+   Os três ícones ficam empilhados; o estado escolhe qual aparece (opacidade + escala + blur). */
+.tab-acao {
+  position: relative;
   justify-self: center;
   width: 60px;
   height: 60px;
+  border: 0;
   border-radius: 50%;
   background: var(--primary);
   color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+  transition: transform 160ms var(--ease-out), background-color 200ms ease;
 }
+.tab-acao .ta-ic {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+  transform: scale(0.6);
+  filter: blur(2px);
+  transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-out), filter 200ms var(--ease-out);
+}
+.tab-acao[data-modo="adicionar"] .ta-add,
+.tab-acao[data-modo="sincronizar"]:not([data-estado="ok"]) .ta-sync,
+.tab-acao[data-modo="sincronizar"][data-estado="ok"] .ta-ok { opacity: 1; transform: none; filter: none; }
+.tab-acao[data-estado="ok"] { background: var(--success); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3); }
+/* Girando enquanto sincroniza: linear e rápido (um giro lento parece travado) */
+.tab-acao[data-estado="rodando"] .ta-sync { animation: ta-girar 800ms linear infinite; }
+@keyframes ta-girar { to { transform: rotate(360deg); } }
+.tab-acao[data-estado="rodando"] { cursor: progress; }
 body[data-chrome="none"] .tabbar { display: none; }
-/* Corrida gravando: um ponto verde no botão de correr leva de volta a ela */
-.tab-run { position: relative; }
-.tab-run[data-ativa]::after {
-  content: ""; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--success); box-shadow: 0 0 0 3px #fff;
-}
 
 /* ---------------------------------------------------------------- login */
 
@@ -405,6 +418,10 @@ body[data-carregando]::before {
   .spinner { animation-duration: 1400ms; }
   /* sem deslizar: uma barra fixa e esmaecida basta para dizer "carregando" */
   body[data-carregando]::before { animation: fade 200ms ease backwards; width: 100%; opacity: 0.5; background: var(--primary); }
+  /* botão do meio: sem giro nem escala; sincronizando, o ícone pulsa devagar */
+  .tab-acao .ta-ic { transform: none; filter: none; transition: opacity 160ms ease; }
+  .tab-acao[data-estado="rodando"] .ta-sync { animation: ta-pulsar 1400ms ease-in-out infinite alternate; }
+  @keyframes ta-pulsar { to { opacity: 0.45; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 }
 

@@ -74,15 +74,3 @@ export function marcadoresKm(map, pts, totalKm, { passo = 2, duracao = 1400, atr
     }).addTo(map);
   }
 }
-
-// Posição atual na corrida ao vivo: ponto azul com seta e pulso
-export function marcadorPosicao(pos) {
-  return L.marker(pos, {
-    interactive: false, keyboard: false, zIndexOffset: 1000,
-    icon: L.divIcon({
-      className: "pos-mark",
-      html: '<span class="pos-halo"></span><span class="pos-pulse"></span><span class="pos-dot"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1 L13.5 15 L7 11.5 L0.5 15 Z" fill="#fff"/></svg></span>',
-      iconSize: [48, 48],
-    }),
-  });
-}

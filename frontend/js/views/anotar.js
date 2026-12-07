@@ -1,5 +1,6 @@
 // Anotar (#/anotar/:id): tipo, esforço, sensações, tênis, notas, sono e peso.
-// Em #/anotar/novo também lança um treino manual (data, distância e tempo).
+// Em #/anotar/novo também lança um treino manual (data, distância e tempo); em
+// #/anotar/novo/:planejado, um treino do plano feito sem Garmin (já preenchido e vinculado).
 import { ApiError, api } from "../api.js";
 import { SENTIMENTOS, TIPOS } from "../dominio.js";
 import { toast } from "../ui.js";
@@ -9,10 +10,11 @@ import { naoEncontrado } from "./partes.js";
 const RAMPA = ["#E4ECFE", "#D6E3FD", "#C7D9FC", "#AFC8FA", "#93B4F5", "#7FA6F5", "#3B76F0", "#2563EB", "#1D4ED8", "#1E3A8A"];
 const ESFORCO = ["Muito leve", "Muito leve", "Leve", "Leve", "Moderado", "Moderado", "Duro", "Duro", "Muito duro", "Máximo"];
 
-export async function anotar(root, ctx, [id]) {
+export async function anotar(root, ctx, [id, planejadoId]) {
   let d;
   try {
-    d = await api(`/api/telas/anotar/${encodeURIComponent(id)}`, { signal: ctx.signal });
+    const q = id === "novo" && planejadoId ? `?planejado=${encodeURIComponent(planejadoId)}` : "";
+    d = await api(`/api/telas/anotar/${encodeURIComponent(id)}${q}`, { signal: ctx.signal });
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 404)) throw e;
     root.innerHTML = naoEncontrado("Esse treino não existe ou foi apagado.");
@@ -20,7 +22,8 @@ export async function anotar(root, ctx, [id]) {
   }
   const novo = id === "novo";
   const n = d.note ?? {};
-  const tipoOriginal = d.run?.run_type ?? "leve";
+  const plan = novo ? d.planejado : null;
+  const tipoOriginal = d.run?.run_type ?? plan?.run_type ?? "leve";
   let tipo = tipoOriginal;
   let esforco = n.effort ?? 6;
   const sentimentos = new Set(n.feel_tags ?? []);
@@ -36,7 +39,8 @@ export async function anotar(root, ctx, [id]) {
           <button type="submit" class="hdr-btn primary press">Salvar</button>
         </header>
 
-        ${novo ? camposManuais() : resumo(d.run)}
+        ${plan ? `<p class="muted" style="margin:0 4px;font-size:14px">Treino do plano: <b style="color:var(--text)">${esc(plan.title)}</b>. Ao salvar, ele fica marcado como feito.</p>` : ""}
+        ${novo ? camposManuais(plan) : resumo(d.run)}
 
         <section class="card" aria-labelledby="t-tipo">
           <h2 id="t-tipo">Tipo de treino</h2>
@@ -160,6 +164,7 @@ export async function anotar(root, ctx, [id]) {
       manual = {
         started_at: inicio.toISOString(), distance_m: Math.round(dist * 1000), duration_s: seg,
         avg_hr: fc ? Math.round(fc) : null, title: f.titulo.value.trim() || null, run_type: tipo,
+        planned_workout_id: plan?.id ?? null,
       };
     }
 
@@ -211,18 +216,22 @@ function resumo(r) {
     </section>`;
 }
 
-function camposManuais() {
+function camposManuais(plan) {
   const hoje = inicioDoDia();
-  const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  const isoDe = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const iso = isoDe(hoje);
+  // Treino do plano: o dia dele (se já passou), a distância e o nome
+  const dia = plan && plan.scheduled_for <= new Date() ? isoDe(plan.scheduled_for) : iso;
+  const distPlano = plan?.target_distance_m ? num(plan.target_distance_m / 1000, plan.target_distance_m % 1000 ? 1 : 0) : "";
   return `
     <section class="card" aria-labelledby="t-manual">
       <h2 id="t-manual">Treino</h2>
       <div class="grid-2" style="gap:10px">
-        <label class="field">Data<input name="data" type="date" value="${iso}" max="${iso}" required></label>
+        <label class="field">Data<input name="data" type="date" value="${dia}" max="${iso}" required></label>
         <label class="field">Hora<input name="hora" type="time" value="06:00"></label>
-        <label class="field">Distância (km)<input name="distancia" inputmode="decimal" placeholder="8,2" autocomplete="off" required></label>
+        <label class="field">Distância (km)<input name="distancia" inputmode="decimal" placeholder="8,2" value="${distPlano}" autocomplete="off" required></label>
         <label class="field">Tempo<input name="tempo" inputmode="numeric" placeholder="45:30" autocomplete="off" required></label>
-        <label class="field">Título<input name="titulo" placeholder="opcional" autocomplete="off"></label>
+        <label class="field">Título<input name="titulo" placeholder="opcional" value="${esc(plan?.title ?? "")}" autocomplete="off"></label>
         <label class="field">FC média<input name="fc" inputmode="numeric" placeholder="opcional" autocomplete="off"></label>
       </div>
     </section>`;

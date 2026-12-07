@@ -24,6 +24,7 @@ class Profile(BaseModel):
     max_hr: int | None = None
     resting_hr: int | None = None
     weekly_goal_km: float | None = None
+    garmin_conectado: bool = False  # tem de onde sincronizar (o botão central vira "Sincronizar")
 
 
 class _Entrada(BaseModel):
@@ -233,6 +234,39 @@ class CopiarSemanaIn(_Entrada):
     dia da semana e horário. Dias que já têm treino planejado ficam como estão."""
     de: date
     para: list[date] = Field(min_length=1, max_length=8)
+
+
+class PlanoIn(_Entrada):
+    """Plano de prova a partir de um modelo. A prova é o domingo da última semana."""
+    modelo: Literal["meia_27"] = "meia_27"
+    race_date: date
+    target_time_s: int = Field(ge=55 * 60, le=4 * 3600)
+    substituir: bool = True  # apaga os planejados avulsos por fazer nas datas do plano
+
+
+class PlanoPatch(_Entrada):
+    race_date: date | None = None
+    target_time_s: int | None = Field(None, ge=55 * 60, le=4 * 3600)
+    # resultado digitado de um teste ({"5k": 1230}); None volta ao que veio da corrida
+    testes: dict[Literal["5k", "10k", "15k"], int | None] | None = None
+
+    @field_validator("testes")
+    @classmethod
+    def _tempos(cls, v):
+        for t in (v or {}).values():
+            if t is not None and not 6 * 60 <= t <= 3 * 3600:
+                raise ValueError("tempo de teste fora do esperado")
+        return v
+
+
+class GerarPlanoIn(_Entrada):
+    """Pedido para a IA montar um plano (ainda não implementado: a rota responde 501)."""
+    distancia: Literal["5k", "10k", "meia", "maratona"]
+    race_date: date
+    target_time_s: int | None = Field(None, gt=0)
+    dias_por_semana: int = Field(4, ge=2, le=7)
+    km_semana_atual: float | None = Field(None, ge=0, le=300)
+    observacoes: str | None = Field(None, max_length=2000)
 
 
 OpcaoGarmin = Literal["auto", "health", "plans", "live", "strava"]

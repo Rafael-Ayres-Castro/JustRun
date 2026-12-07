@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from app.db.schema import garmin_connections, goals, health_metrics, planned_workouts
+from app.db.schema import garmin_connections, goals, health_metrics, planned_workouts, training_plans
 from app.repo import _comum as c
 
 # ---------------------------------------------------------------- metas
@@ -66,6 +66,12 @@ def vincular_corrida(conn: Connection, user_id: uuid.UUID, run: dict, desde: dat
     return c.atualizar(conn, planned_workouts, user_id, p["id"], {"completed_run_id": run["id"]})
 
 
+def planejado_da_corrida(conn: Connection, user_id: uuid.UUID, run_id: uuid.UUID) -> dict | None:
+    q = sa.select(planned_workouts).where(planned_workouts.c.user_id == user_id,
+                                          planned_workouts.c.completed_run_id == run_id)
+    return c.linha(conn.execute(q).first())
+
+
 def copiar_semana(conn: Connection, user_id: uuid.UUID, de: datetime, para: list[datetime], tz) -> int:
     """Copia os planejados da semana que começa em `de` para as semanas de `para` (mesmo dia da
     semana e horário local). Dia que já tem planejado fica como está. Devolve quantos criou."""
@@ -80,10 +86,53 @@ def copiar_semana(conn: Connection, user_id: uuid.UUID, de: datetime, para: list
             if quando.date() in existentes:
                 continue
             campos = {k: p[k] for k in ("run_type", "title", "target_distance_m", "target_pace_min_s",
-                                        "target_pace_max_s", "location", "notes")}
+                                        "target_pace_max_s", "location", "notes", "pace_kind")}
             c.inserir(conn, planned_workouts, user_id, campos | {"scheduled_for": quando})
             n += 1
     return n
+
+
+# ---------------------------------------------------------------- plano de prova
+
+def plano_ativo(conn: Connection, user_id: uuid.UUID) -> dict | None:
+    q = (sa.select(training_plans).where(training_plans.c.user_id == user_id, training_plans.c.active.is_(True))
+         .order_by(training_plans.c.created_at.desc()).limit(1))
+    return c.linha(conn.execute(q).first())
+
+
+def obter_plano(conn: Connection, user_id: uuid.UUID, plan_id: uuid.UUID) -> dict | None:
+    return c.obter(conn, training_plans, user_id, plan_id)
+
+
+def inserir_plano(conn: Connection, user_id: uuid.UUID, campos: dict) -> dict:
+    return c.inserir(conn, training_plans, user_id, campos | {"updated_at": c.agora()})
+
+
+def atualizar_plano(conn: Connection, user_id: uuid.UUID, plan_id: uuid.UUID, campos: dict) -> dict | None:
+    return c.atualizar(conn, training_plans, user_id, plan_id, campos | {"updated_at": c.agora()})
+
+
+def apagar_plano(conn: Connection, user_id: uuid.UUID, plan_id: uuid.UUID) -> bool:
+    # O SQLite de um banco antigo não tem a chave estrangeira com cascade (a coluna entrou por ALTER)
+    conn.execute(sa.delete(planned_workouts).where(planned_workouts.c.user_id == user_id,
+                                                   planned_workouts.c.plan_id == plan_id))
+    return c.apagar(conn, training_plans, user_id, plan_id)
+
+
+def treinos_do_plano(conn: Connection, user_id: uuid.UUID, plan_id: uuid.UUID) -> list[dict]:
+    q = (sa.select(planned_workouts)
+         .where(planned_workouts.c.user_id == user_id, planned_workouts.c.plan_id == plan_id)
+         .order_by(planned_workouts.c.scheduled_for))
+    return c.linhas(conn.execute(q))
+
+
+def apagar_planejados_avulsos(conn: Connection, user_id: uuid.UUID, desde: datetime, ate: datetime) -> int:
+    """Os planejados fora de plano e ainda por fazer entre as datas (o plano novo entra no lugar)."""
+    r = conn.execute(sa.delete(planned_workouts).where(
+        planned_workouts.c.user_id == user_id, planned_workouts.c.plan_id.is_(None),
+        planned_workouts.c.completed_run_id.is_(None),
+        planned_workouts.c.scheduled_for >= c.para_utc(desde), planned_workouts.c.scheduled_for < c.para_utc(ate)))
+    return r.rowcount
 
 
 # ---------------------------------------------------------------- saúde

@@ -187,12 +187,12 @@ def test_telas_com_seed_plano_metas_e_evolucao(semeado):
     t = c.get("/api/telas/metas", headers=H).json()
     assert [g["kind"] for g in t["ativas"]] == ["race_time", "weekly_distance", "pace", "long_run"]
     prova = t["ativas"][0]
-    assert prova["title"] == "Meia maratona sub 1:40" and len(prova["serie"]) == 6
+    assert prova["title"] == "Meia maratona" and len(prova["serie"]) == 6  # a do plano de prova
     for g in t["ativas"][1:]:
         assert len(g["serie"]) == 12 and len(g["semanas"]) == 12
         assert g["status"] in ("batida", "no_caminho", "atencao", "sem_dados")
         assert 0 <= g["progresso"] <= 1
-    assert t["anteriores"][0]["achieved_at"]
+    assert any(g["achieved_at"] for g in t["anteriores"])
     assert t["sugestoes"]["weekly_km"] >= 10 and t["atuais"]["previsoes"]["21097"]
 
     p = c.get("/api/telas/plano", headers=H).json()

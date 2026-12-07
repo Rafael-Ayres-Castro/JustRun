@@ -206,3 +206,136 @@ svg [hidden] { display: none; }
 .g-eixo { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 .g-leitura { column-gap: 12px; }
 .g-rot { flex: 0 0 100%; }
+
+/* ================================================================ Etapa 8: plano de prova */
+
+/* ---------------------------------------------------------------- Plano: topo com a semana do plano */
+
+.pl-prova { position: relative; overflow: hidden; gap: 12px; }
+.pl-prova::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 3px 3px 0; background: var(--c); }
+.pl-prova-sem { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.pl-prova-sem .muted { font-size: 17px; font-weight: 600; }
+.pl-fase {
+  flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: #fff; background: var(--c);
+}
+.pl-prova-barra { position: relative; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.pl-prova-barra .fill { width: 100%; border-radius: 3px; background: var(--c); }
+@keyframes plFill { from { transform: scaleX(0); } }
+.pl-chip { padding: 4px 10px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; color: var(--text-2); }
+.pl-chip[data-tipo="Descarga"] { background: #DCFCE7; color: var(--success-text); }
+.pl-chip[data-tipo="Teste"], .pl-chip[data-tipo="Prova"] { background: #FEE2E2; color: #B91C1C; }
+.pl-chip[data-tipo="Polimento"] { background: #E0E7FF; color: #3730A3; }
+.pl-obs { margin: 0; font-size: 14px; line-height: 1.45; color: #3A4354; }
+.pl-prova-cta { flex-direction: row; align-items: center; gap: 12px; }
+.pl-prova-cta > svg:last-child { color: var(--text-2); flex-shrink: 0; }
+.pl-prova-ic {
+  width: 40px; height: 40px; border-radius: 12px; flex: none;
+  display: flex; align-items: center; justify-content: center; background: #E8EFFD; color: var(--primary);
+}
+
+/* ---------------------------------------------------------------- detalhe do treino (folha) */
+
+.det { align-self: stretch; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.det h2, .det p { text-align: left; }
+.det-tit { margin: -8px 0 0; font-size: 26px; letter-spacing: -0.02em; }
+.det-tit::after { content: ""; display: block; width: 32px; height: 4px; margin-top: 10px; border-radius: 2px; background: var(--c); }
+.det-nums { display: flex; gap: 28px; }
+.det-n { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.det-u { margin-top: 4px; font-size: 13px; color: var(--text-2); }
+.det-desc { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--field); font-size: 15px; line-height: 1.45; }
+.det-lista { margin: 0; display: flex; flex-direction: column; }
+.det-lista > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.det-lista > div:last-child { border-bottom: 0; }
+.det-lista dt { font-size: 13px; color: var(--text-2); flex-shrink: 0; max-width: 50%; }
+.det-lista dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; }
+.det-dica { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.det .btn, .det .btn-outline { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.det .btn-outline { height: 48px; border-radius: 16px; font-size: 15px; }
+.det .btn-ghost-danger { width: 100%; }
+
+/* Hoje: o que acompanha o treino do dia */
+.td-extra { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-2); }
+.td-extra b { color: var(--text); }
+.td .muted svg { vertical-align: -2px; }
+
+/* ---------------------------------------------------------------- Prova */
+
+.pv-heroi { gap: 14px; }
+.pv-alvo { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.pv-alvo .num { font-size: 20px; font-weight: 700; }
+.pv-alvo span:last-child { font-size: 12px; color: var(--text-2); }
+.pv-fases { position: relative; padding: 6px 0; }
+.pv-segs { display: flex; gap: 3px; height: 8px; }
+.pv-seg { border-radius: 4px; background: var(--c); transform-origin: left; animation: plFill 500ms var(--ease-out) backwards; }
+.pv-seg:nth-child(2) { animation-delay: 60ms; }
+.pv-seg:nth-child(3) { animation-delay: 120ms; }
+.pv-seg:nth-child(4) { animation-delay: 180ms; }
+/* Onde você está: um marcador branco com borda, por cima da fase */
+.pv-agora {
+  position: absolute; top: 2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  animation: pvPop 420ms var(--ease-out) 420ms backwards;
+}
+@keyframes pvPop { from { opacity: 0; transform: scale(0.6); } }
+.pv-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-2); }
+.pv-legenda i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--c); }
+.pv-dif { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #FEF3C7; color: #92400E; }
+.pv-dif[data-bom="true"] { background: #DCFCE7; color: var(--success-text); }
+
+.pv-testes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pv-teste { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border); }
+.pv-teste:first-child { border-top: 0; padding-top: 4px; }
+.pv-t-ic {
+  width: 28px; height: 28px; border-radius: 50%; flex: none; margin-top: 2px;
+  display: flex; align-items: center; justify-content: center; background: var(--chip); color: var(--text-2);
+}
+.pv-teste[data-estado="feito"] .pv-t-ic { background: #DCFCE7; color: var(--success-text); }
+.pv-teste[data-estado="perdido"] .pv-t-ic { background: #FEF3C7; color: #92400E; }
+.pv-t-tempo { font-size: 20px; font-weight: 700; flex-shrink: 0; }
+.pv-t-prev { font-size: 14px; }
+.pv-sug {
+  align-self: flex-start; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: #E8EFFD; color: var(--primary-strong); font: inherit; font-size: 14px; font-weight: 600;
+}
+.round-btn.sm { width: 44px; height: 44px; background: var(--chip); box-shadow: none; color: var(--text-2); margin: -6px -6px 0 0; }
+
+.pv-plan { opacity: 0.32; }
+.g-wrap:has(.g-bar[data-sel]) .pv-plan[data-sel] { opacity: 0.5; }
+.pv-atual { fill: var(--text); }
+
+.pv-zonas { list-style: none; margin: 0; padding: 0; }
+.pv-zonas li { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--border); }
+.pv-zonas li:first-child { border-top: 0; }
+.pv-z-faixa { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+.pv-z-sens { font-size: 13px; color: var(--text-2); }
+
+.pv-regras { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; color: #3A4354; }
+.pv-regras li::marker { color: var(--primary); }
+
+.lista-link b { font-size: 15px; color: var(--text-2); font-weight: 600; }
+.pv-apagar, .pv-apagar > svg:first-child { color: var(--danger) !important; }
+
+.pv-semana-tipo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pv-semana-tipo li {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 10px 12px; border-radius: 12px;
+  background: var(--field); border-left: 3px solid var(--c); font-size: 12px; color: var(--text-2);
+}
+.pv-semana-tipo b { font-size: 14px; color: var(--text); }
+.pv-previa { margin: 0; font-size: 14px; color: var(--text-2); min-height: 20px; }
+
+.pv-ia { gap: 12px; }
+.pv-obra {
+  display: inline-block; flex-shrink: 0; padding: 4px 10px; border-radius: 999px; vertical-align: middle;
+  font-size: 12px; font-weight: 700; letter-spacing: 0; color: #92400E; background: #FEF3C7;
+}
+.pv-ia-msg { margin: 0; padding: 12px 14px; border-radius: 14px; background: #FEF3C7; color: #78350F; font-size: 14px; line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-seg { animation: fadeIn 200ms ease backwards; }
+  .pv-agora { animation: fadeIn 200ms ease backwards; }
+}
+@media (prefers-contrast: more) {
+  .pv-plan { opacity: 0.5; }
+  .pl-chip, .pv-t-ic { outline: 1px solid var(--border); }
+}

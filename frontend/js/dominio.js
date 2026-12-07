@@ -1,4 +1,5 @@
 // Constantes do domínio usadas por mais de uma tela.
+import { ritmo } from "./util.js";
 
 export const TIPOS = {
   regenerativo: "Regenerativo", leve: "Leve", longao: "Longão",
@@ -20,3 +21,25 @@ export const COR_TIPO = {
 // Treinos planejados: o título sai do tipo e da distância quando fica em branco
 export const tituloPlanejado = (tipo, km) =>
   `${TIPOS[tipo]}${km ? ` ${String(Math.round(km * 10) / 10).replace(".", ",")} km` : ""}`;
+
+// ---------------------------------------------------------------- plano de prova
+
+// O ritmo de um treino planejado, lido conforme o tipo de ritmo (pace_kind):
+// limite = o mais rápido permitido (mais lento é ok); tiro = de cada tiro; máximo = teste sem ritmo.
+export function ritmoTexto(t) {
+  const a = t.target_pace_min_s, b = t.target_pace_max_s;
+  const r = (s) => `${ritmo(s)}/km`;
+  switch (t.pace_kind) {
+    case "limite": return a ? `${r(a)} ou mais lento` : "";
+    case "tiro": return a ? `${r(a)} nos tiros` : "";
+    case "maximo": return "no seu máximo";
+    case "ritmo_10k": return a ? `${r(a)} (ritmo de 10K)` : "";
+    case "alvo": return a ? r(a) : "";
+    default: return a && b && a !== b ? `${ritmo(a)}–${ritmo(b)}/km` : a || b ? r(a || b) : "";
+  }
+}
+
+// Treinos do plano de prova não têm horário (gravados à meia-noite local)
+export const temHora = (d) => d.getHours() !== 0 || d.getMinutes() !== 0;
+
+export const COR_FASE = { "Base": "#7FA6F5", "Construção": "#2563EB", "Específica": "#A855F7", "Polimento": "#16A34A" };

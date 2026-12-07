@@ -132,9 +132,16 @@ def copiar_semana(dados: CopiarSemanaIn, user: CurrentUser = Depends(get_current
 @router.patch("/planned/{planned_id}", tags=["planejados"])
 def atualizar_planejado(planned_id: str, dados: PlannedPatch, user: CurrentUser = Depends(get_current_user),
                         conn: Connection = Depends(get_conn, scope="function")):
+    pid = _id(planned_id, "Treino planejado")
+    atual = _ou_404(c.obter(conn, planned_workouts, user.id, pid), "Treino planejado")
     campos = dados.model_dump(exclude_unset=True)
-    return _ou_404(c.atualizar(conn, planned_workouts, user.id, _id(planned_id, "Treino planejado"), campos),
-                   "Treino planejado")
+    ritmo = {k: campos[k] for k in ("target_pace_min_s", "target_pace_max_s") if k in campos}
+    if atual["plan_id"] and any(atual[k] != v for k, v in ritmo.items()):
+        # ritmo digitado à mão: deixa de acompanhar o tempo alvo do plano
+        campos["pace_offset_s"] = None
+        if atual["pace_kind"] == "ritmo_10k":
+            campos["pace_kind"] = "alvo"
+    return c.atualizar(conn, planned_workouts, user.id, pid, campos)
 
 
 @router.delete("/planned/{planned_id}", status_code=204, tags=["planejados"])

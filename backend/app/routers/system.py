@@ -6,6 +6,7 @@ from app.auth import CurrentUser, get_current_user
 from app.config import Settings, get_settings
 from app.db.engine import get_engine
 from app.deps import get_conn
+from app.repo import planos
 from app.repo import profiles as profiles_repo
 from app.schemas import AppConfig, Profile
 
@@ -33,4 +34,6 @@ def me(user: CurrentUser = Depends(get_current_user), conn: Connection = Depends
        settings: Settings = Depends(get_settings)):
     nome = None if settings.is_local else (user.email or "").split("@")[0] or None
     perfil = profiles_repo.get_or_create(conn, user.id, nome)
-    return Profile(**perfil, email=user.email)
+    g = planos.conexao_garmin(conn, user.id)
+    sincroniza = g is not None and g["method"] in ("personal_api", "oauth")
+    return Profile(**perfil, email=user.email, garmin_conectado=sincroniza)

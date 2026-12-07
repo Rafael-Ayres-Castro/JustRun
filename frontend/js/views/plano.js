@@ -1,18 +1,28 @@
 // Plano (#/plano): os treinos planejados da semana, dia a dia, com o que já foi feito.
-// Criar e editar em folha; copiar a semana anterior; repetir a semana nas próximas.
+// Com plano de prova: semana n de N, fase e observação no topo; cada treino abre o detalhe
+// (descrição, ritmo, sensação esperada). Avulsos: criar e editar em folha; copiar a semana
+// anterior; repetir a semana nas próximas.
 import { api } from "../api.js";
 import { reduzMovimento } from "../anim.js";
-import { COR_TIPO, TIPOS, tituloPlanejado } from "../dominio.js";
+import { COR_FASE, COR_TIPO, TIPOS, ritmoTexto, temHora, tituloPlanejado } from "../dominio.js";
 import { icons } from "../icons.js";
 import { abrirFolha, ligarSegmentado, segmentado, toast } from "../ui.js";
 import {
-  DIAS, MESES_CURTOS, dataLocal, esc, hora, isoDia, km, lerNumero, lerRitmo, num, plural, ritmo, ritmoCampo, somaDias,
+  DIAS, DIAS_CURTOS, MESES_CURTOS, dataLocal, duracao, esc, hora, isoDia, km, lerNumero, lerRitmo, num, plural, ritmo,
+  ritmoCampo, somaDias,
 } from "../util.js";
 
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 // A semana vista fica ao abrir um treino e voltar; entrando por outro caminho, volta à atual
 const estado = { semana: null, voltando: false };
+
+// Abre o plano numa semana escolhida (ex.: tocar numa semana no gráfico da tela da prova)
+export function abrirSemana(iso) {
+  estado.semana = iso;
+  estado.voltando = true;
+  location.hash = "#/plano";
+}
 
 const pedir = (semana, signal) => api(`/api/telas/plano${semana ? `?semana=${semana}` : ""}`, { signal });
 
@@ -48,7 +58,7 @@ export async function plano(root, ctx) {
     const ini = dataLocal(d.semana);
     $("[data-semana-tit]").textContent = intervalo(ini);
     $("[data-semana-sub]").textContent = relativa(ini, dataLocal(d.hoje));
-    corpo.innerHTML = resumo(d, entrada) + dias(d, entrada) + acoes(d, entrada);
+    corpo.innerHTML = cabecalhoProva(d, entrada) + resumo(d, entrada) + dias(d, entrada) + acoes(d, entrada);
   };
   desenhar(true);
 
@@ -93,6 +103,8 @@ export async function plano(root, ctx) {
     const it = ev.target.closest("button[data-id]");
     if (it) {
       const item = d.dias.flatMap((x) => x.itens).find((x) => x.id === it.dataset.id);
+      // Treino do plano de prova: primeiro o detalhe (o que fazer); editar fica a um toque
+      if (item.plan_id) return folhaDetalhe({ d, item, ctx, aoEditar: () => folhaTreino({ d, item, aoSalvar: salvo }), aoSalvar: salvo });
       return folhaTreino({ d, item, aoSalvar: salvo });
     }
     if (ev.target.closest("a[href^='#/treino/']")) estado.voltando = true;
@@ -130,8 +142,55 @@ function relativa(ini, hoje) {
   return semanas > 1 ? `Daqui a ${semanas} semanas` : `Há ${-semanas} semanas`;
 }
 
-const faixa = (a, b) => (a && b ? `${ritmo(a)}–${ritmo(b)}/km` : a || b ? `${ritmo(a || b)}/km` : "");
 const kmCurto = (m) => num(m / 1000, m % 1000 ? 1 : 0);
+
+// ---------------------------------------------------------------- plano de prova (topo)
+
+function cabecalhoProva(d, entrada) {
+  const p = d.prova;
+  const cls = entrada ? " rise" : "";
+  if (!p) {
+    return `
+      <a href="#/prova" class="card press pl-prova-cta${cls}" style="--i:2">
+        <span class="pl-prova-ic" aria-hidden="true">${icons.flag({ size: 20 })}</span>
+        <span class="stack" style="gap:2px;flex:1">
+          <b>Plano para uma prova</b>
+          <span class="muted" style="font-size:13px">Meia maratona em 27 semanas, com testes e ritmos calculados pelo seu tempo alvo.</span>
+        </span>
+        ${icons.next({ size: 18 })}
+      </a>`;
+  }
+  if (p.semana == null) {
+    const quando = dataLocal(p.antes ? p.start_date : p.race_date);
+    return `
+      <a href="#/prova" class="card press pl-prova-cta${cls}" style="--i:2">
+        <span class="pl-prova-ic" aria-hidden="true">${icons.flag({ size: 20 })}</span>
+        <span class="stack" style="gap:2px;flex:1">
+          <b>${esc(p.title)}</b>
+          <span class="muted" style="font-size:13px">${p.antes ? `O plano começa em ${quando.getDate()} ${MESES_CURTOS[quando.getMonth()]}.` : `A prova foi em ${quando.getDate()} ${MESES_CURTOS[quando.getMonth()]}.`}</span>
+        </span>
+        ${icons.next({ size: 18 })}
+      </a>`;
+  }
+  const faltam = p.dias_para_prova;
+  return `
+    <a href="#/prova" class="card press pl-prova${cls}" style="--i:2;--c:${COR_FASE[p.fase] ?? "var(--primary)"}" aria-label="${esc(p.title)}: semana ${p.semana} de ${p.total}, fase ${esc(p.fase)}. Abrir o plano de prova">
+      <div class="row-between" style="align-items:flex-start">
+        <div class="stack" style="gap:3px">
+          <span class="eyebrow">${esc(p.title)} · ${faltam > 0 ? `faltam ${faltam} ${plural(faltam, "dia", "dias")}` : faltam === 0 ? "é hoje" : "concluída"}</span>
+          <span class="pl-prova-sem">Semana <b class="num">${p.semana}</b><span class="muted"> de ${p.total}</span></span>
+        </div>
+        <span class="pl-fase">${esc(p.fase)}</span>
+      </div>
+      <div class="pl-prova-barra" aria-hidden="true"><div class="fill" style="transform:scaleX(${(p.semana / p.total).toFixed(3)})"></div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        ${p.tipo !== "Normal" ? `<span class="pl-chip" data-tipo="${esc(p.tipo)}">${esc(p.tipo === "Descarga" ? "Semana de descarga" : p.tipo === "Teste" ? "Semana de teste" : p.tipo)}</span>` : ""}
+        <span class="pl-chip">${num(p.km, p.km % 1 ? 1 : 0)} km na semana</span>
+        <span class="pl-chip">Prova ${ritmo(p.ritmo_prova)}/km</span>
+      </div>
+      ${p.obs ? `<p class="pl-obs">${esc(p.obs)}</p>` : ""}
+    </a>`;
+}
 
 // ---------------------------------------------------------------- resumo da semana
 
@@ -166,7 +225,7 @@ function statusItem(it) {
   if (it.status === "feito") return `<span class="pl-ok" aria-label="Feito">${icons.check({ size: 16 })}</span>`;
   if (it.status === "perdido") return '<span class="pl-tag perdido">Não feito</span>';
   if (it.status === "hoje") return '<span class="pl-tag hoje">Hoje</span>';
-  return `<span class="muted num" style="font-size:12px">${hora(it.scheduled_for)}</span>`;
+  return temHora(it.scheduled_for) ? `<span class="muted num" style="font-size:12px">${hora(it.scheduled_for)}</span>` : "";
 }
 
 function comparacao(it) {
@@ -174,12 +233,20 @@ function comparacao(it) {
   if (!c) return "";
   const partes = [`${km(it.run.distance_m)} km`];
   if (it.run.avg_pace_s_per_km) partes.push(`${ritmo(it.run.avg_pace_s_per_km)}/km`);
-  const tag = { no_alvo: ["ok", "no ritmo"], rapido: ["rapido", "mais rápido"], lento: ["lento", "mais lento"] }[c.ritmo];
+  // limite (recovery, longão): "rápido" é passar do limite; teste/prova: o melhor trecho contra o alvo
+  const limite = it.pace_kind === "limite";
+  const teste = it.run_type === "prova" && !!it.pace_kind; // num teste, mais rápido que o alvo é bom
+  const tag = {
+    no_alvo: ["ok", limite ? "no limite" : "no ritmo"],
+    rapido: [limite ? "lento" : teste ? "ok" : "rapido", limite ? "rápido demais" : "mais rápido"],
+    lento: ["lento", "mais lento"],
+  }[c.ritmo];
+  if (it.teste?.tempo_s) partes.push(`${it.teste.nome.replace(/^Prova-teste |^Teste /, "")} em ${duracao(it.teste.tempo_s)}`);
   return `<span class="pl-real">${partes.join(" · ")}${tag ? ` <span class="pl-cmp" data-c="${tag[0]}">${tag[1]}</span>` : ""}</span>`;
 }
 
 function item(it) {
-  const alvo = [it.target_distance_m ? `${kmCurto(it.target_distance_m)} km` : "", faixa(it.target_pace_min_s, it.target_pace_max_s),
+  const alvo = [it.target_distance_m ? `${kmCurto(it.target_distance_m)} km` : "", ritmoTexto(it),
     it.location].filter(Boolean).join(" · ");
   const corpo = `
     <span class="pl-cor" style="--c:${COR_TIPO[it.run_type]}" aria-hidden="true"></span>
@@ -229,13 +296,97 @@ function acoes(d, entrada) {
   const tem = d.resumo.planejados > 0;
   const botoes = [
     !tem && d.anterior_tem_plano ? `<button type="button" class="lista-link press" data-acao="copiar">${icons.copy({ size: 20 })}<span>Copiar a semana anterior</span>${icons.next({ size: 18 })}</button>` : "",
-    tem ? `<button type="button" class="lista-link press" data-acao="repetir">${icons.refresh({ size: 20 })}<span>Repetir esta semana nas próximas</span>${icons.next({ size: 18 })}</button>` : "",
-    `<a href="#/metas" class="lista-link press">${icons.flag({ size: 20 })}<span>Metas de evolução</span>${icons.next({ size: 18 })}</a>`,
+    // semana do plano de prova: cada semana já tem os treinos dela
+    tem && !d.prova?.semana ? `<button type="button" class="lista-link press" data-acao="repetir">${icons.refresh({ size: 20 })}<span>Repetir esta semana nas próximas</span>${icons.next({ size: 18 })}</button>` : "",
+    d.prova?.semana ? `<a href="#/prova" class="lista-link press">${icons.flag({ size: 20 })}<span>Prova: testes, zonas e ritmos</span>${icons.next({ size: 18 })}</a>` : "",
+    `<a href="#/metas" class="lista-link press">${icons.trend({ size: 20 })}<span>Metas de evolução</span>${icons.next({ size: 18 })}</a>`,
   ].join("");
   return `<section class="card card-lista${entrada ? " rise" : ""}" style="--i:4">${botoes}</section>`;
 }
 
 // ---------------------------------------------------------------- folhas
+
+// O que cada tipo de ritmo pede, em uma frase (as regras da planilha)
+function dica(it) {
+  if (it.pace_kind === "limite") return "Mais lento é ok, mais rápido não.";
+  if (it.pace_kind === "tiro") return "Entre os tiros, trote ou caminhada leve (≈ metade do tempo do tiro). A distância inclui ~2 km de aquecimento e ~1 km de desaquecimento.";
+  if (it.run_type === "tempo") return "A distância inclui ~2 km de aquecimento e ~1 km de desaquecimento.";
+  if (it.teste) return "O tempo do teste sai do melhor trecho contínuo da corrida, sem o aquecimento.";
+  return "";
+}
+
+function numeroRitmo(it) {
+  const a = it.target_pace_min_s;
+  if (it.pace_kind === "maximo") return { v: "Máx.", u: "esforço máximo" };
+  if (!a) return null;
+  const u = { limite: "/km · limite", tiro: "/km · cada tiro", ritmo_10k: "/km · ritmo de 10K", alvo: "/km · ritmo alvo" }[it.pace_kind] ?? "/km";
+  return { v: ritmo(a), u };
+}
+
+/**
+ * Detalhe de um treino do plano: o que fazer, em que ritmo e com que sensação.
+ * Abre do Plano (com editar e apagar) e da Hoje (com "Ver no plano").
+ */
+export function folhaDetalhe({ item: it, ctx, aoEditar = null, aoSalvar = null, linkPlano = false }) {
+  const dia = it.scheduled_for;
+  const quando = [`${DIAS_CURTOS[dia.getDay()]}, ${dia.getDate()} ${MESES_CURTOS[dia.getMonth()]}`,
+    temHora(dia) ? hora(dia) : "", it.plan_week ? `Semana ${it.plan_week}` : ""].filter(Boolean).join(" · ");
+  const rit = numeroRitmo(it);
+  const desc = it.notes && it.notes.toLowerCase() !== it.title.toLowerCase() ? it.notes : "";
+  const feito = it.status === "feito" && it.run;
+  const semGarmin = !ctx?.me?.garmin_conectado;
+  const podeLancar = !feito && semGarmin && (it.status === "hoje" || it.status === "perdido");
+  const teste = it.teste;
+  const dicaTxt = dica(it);
+
+  const f = abrirFolha({
+    rotulo: it.title,
+    html: `
+      <div class="det" style="--c:${COR_TIPO[it.run_type]}">
+        <span class="eyebrow">${esc(quando)}</span>
+        <h2 class="det-tit">${esc(it.title)}</h2>
+        <div class="det-nums">
+          ${it.target_distance_m ? `<div class="stack"><span class="num det-n">${kmCurto(it.target_distance_m)}</span><span class="det-u">km</span></div>` : ""}
+          ${rit ? `<div class="stack"><span class="num det-n">${esc(rit.v)}</span><span class="det-u">${esc(rit.u)}</span></div>` : ""}
+        </div>
+        ${desc ? `<p class="det-desc">${esc(desc)}</p>` : ""}
+        <dl class="det-lista">
+          ${it.blocos ? `<div><dt>${esc(it.blocos.rotulo)}</dt><dd class="num">${ritmo(it.blocos.ritmo)}/km</dd></div>` : ""}
+          ${it.pace_kind === "ritmo_10k" && it.target_pace_min_s ? `<div><dt>Meta do 10K</dt><dd class="num">${duracao(it.target_pace_min_s * 10)}</dd></div>` : ""}
+          ${it.zona ? `<div><dt>Sensação · ${esc(it.zona.nome)}</dt><dd>${esc(it.zona.sensacao)}</dd></div>` : ""}
+          ${teste ? `<div><dt>Resultado do teste</dt><dd>${teste.tempo_s ? `<b class="num">${duracao(teste.tempo_s)}</b> nos ${kmCurto(teste.distancia_m)} km${teste.fonte === "manual" ? " (digitado)" : ""}` : "Entra sozinho quando a corrida chegar do Garmin."}</dd></div>` : ""}
+          ${feito ? `<div><dt>Feito</dt><dd class="num">${km(it.run.distance_m)} km${it.run.avg_pace_s_per_km ? ` · ${ritmo(it.run.avg_pace_s_per_km)}/km` : ""}</dd></div>` : ""}
+        </dl>
+        ${dicaTxt ? `<p class="det-dica">${esc(dicaTxt)}</p>` : ""}
+        <div class="stack" style="gap:10px">
+          ${feito ? `<a href="#/treino/${esc(it.run.id)}" class="btn press">Ver treino</a>` : ""}
+          ${podeLancar ? `<a href="#/anotar/novo/${esc(it.id)}" class="btn press">${icons.plus({ size: 18 })}Lançar este treino</a>` : ""}
+          ${teste ? `<a href="#/prova" class="btn-outline press" style="justify-content:center">Testes e previsão</a>` : ""}
+          ${linkPlano ? `<a href="#/plano" class="btn-outline press" style="justify-content:center">${icons.calendar({ size: 18 })}Ver no plano</a>` : ""}
+          ${aoEditar ? `<button type="button" class="btn-outline press" style="justify-content:center" data-editar>${icons.pencil({ size: 18 })}Editar</button>` : ""}
+          ${aoSalvar ? '<button type="button" class="btn-ghost-danger press" data-apagar>Apagar treino</button>' : ""}
+        </div>
+      </div>`,
+  });
+  f.el.querySelector("[data-editar]")?.addEventListener("click", () => {
+    f.fechar({ imediato: true });
+    aoEditar();
+  });
+  // Os links saem da tela: o plano volta na mesma semana
+  f.el.querySelectorAll("a[href]").forEach((a) => a.addEventListener("click", () => { estado.voltando = true; }));
+  f.el.querySelector("[data-apagar]")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      await api(`/api/planned/${it.id}`, { method: "DELETE" });
+      f.fechar();
+      aoSalvar(null, "Treino apagado.");
+    } catch (er) {
+      b.disabled = false;
+      toast(er.message);
+    }
+  });
+}
 
 function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
   let tipo = item?.run_type ?? "leve";
@@ -263,7 +414,7 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
         </fieldset>
         <div class="grid-2">
           <label class="field">Distância (km)<input name="km" inputmode="decimal" value="${kmIni}" placeholder="8"></label>
-          <label class="field">Horário<input name="hora" type="time" value="${item ? hora(item.scheduled_for) : "06:00"}"></label>
+          <label class="field">Horário<input name="hora" type="time" value="${item ? (temHora(item.scheduled_for) ? hora(item.scheduled_for) : "") : "06:00"}"></label>
         </div>
         <div class="grid-2">
           <label class="field">Ritmo de (min/km)<input name="p1" inputmode="numeric" value="${ritmoCampo(p1)}" placeholder="5:20"></label>
@@ -274,7 +425,6 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
         <label class="field">Observações<textarea name="notas" maxlength="2000" rows="2" placeholder="Ex.: 6×800 m com 2 min de trote">${esc(item?.notes ?? "")}</textarea></label>
         <p class="form-error" data-erro role="alert" hidden></p>
         <button type="submit" class="btn press">${item ? "Salvar" : "Adicionar ao plano"}</button>
-        ${item?.status === "hoje" ? `<a href="#/corrida" class="btn-outline press" style="justify-content:center">${icons.play({ size: 16 })}Começar agora</a>` : ""}
         ${item ? '<button type="button" class="btn-ghost-danger press" data-apagar>Apagar treino</button>' : ""}
       </form>`,
   });
@@ -315,7 +465,7 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
     if (el.p1.value.trim() && !(a >= 120 && a <= 900)) return falhar("Ritmo no formato 5:20 (min:seg por km).", el.p1);
     if (el.p2.value.trim() && !(b >= 120 && b <= 900)) return falhar("Ritmo no formato 5:35 (min:seg por km).", el.p2);
     if (a && b && a > b) [a, b] = [b, a];
-    const [h, mi] = (el.hora.value || "06:00").split(":").map(Number);
+    const [h, mi] = (el.hora.value || "00:00").split(":").map(Number); // sem horário: o dia todo
     const quando = dataLocal(diaSel);
     quando.setHours(h, mi, 0, 0);
 

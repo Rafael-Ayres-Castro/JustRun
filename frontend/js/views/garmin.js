@@ -83,11 +83,11 @@ export async function garmin(root, ctx, _params, { sincronizarAoAbrir = false } 
   const reabrir = (opcoes) => garmin(root, ctx, _params, opcoes);
 
   if (!g.conectado) {
-    root.querySelector("[data-conectar]").addEventListener("click", () => folhaConectar(g, reabrir));
+    root.querySelector("[data-conectar]").addEventListener("click", () => folhaConectar(g, reabrir, ctx));
     return;
   }
 
-  root.querySelector("[data-reconectar]")?.addEventListener("click", () => folhaConectar(g, reabrir));
+  root.querySelector("[data-reconectar]")?.addEventListener("click", () => folhaConectar(g, reabrir, ctx));
 
   // Sincronizar (não existe com a chave recusada: aí o botão é o de reconectar)
   const botao = root.querySelector("[data-sync]");
@@ -151,6 +151,7 @@ export async function garmin(root, ctx, _params, { sincronizarAoAbrir = false } 
       try {
         await api("/api/garmin", { method: "DELETE" });
         folha.fechar();
+        ctx.atualizarMe().catch(() => {}); // o botão do meio volta a ser "Adicionar treino"
         reabrir();
       } catch {
         b.disabled = false;
@@ -247,7 +248,7 @@ function desconectado() {
 
 // ---------------------------------------------------------------- conectar
 
-function folhaConectar(g, reabrir) {
+function folhaConectar(g, reabrir, ctx) {
   const podeColar = g.guarda_chave;
   const folha = abrirFolha({
     rotulo: "Conectar o Garmin",
@@ -282,6 +283,7 @@ function folhaConectar(g, reabrir) {
     try {
       await api("/api/garmin/conectar", { method: "POST", body: corpo });
       folha.fechar();
+      ctx.atualizarMe().catch(() => {}); // o botão do meio vira "Sincronizar"
       toast("Garmin conectado. Buscando seus treinos…");
       reabrir({ sincronizarAoAbrir: true });
     } catch (e) {

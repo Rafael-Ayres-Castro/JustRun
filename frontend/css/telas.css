@@ -270,140 +270,6 @@
   animation: pop 400ms var(--ease-out) backwards;
 }
 
-/* Posição na corrida ao vivo. O Leaflet posiciona o .pos-mark com transform:
-   as animações ficam só nos filhos. */
-.pos-mark > span { position: absolute; inset: 0; margin: auto; border-radius: 50%; }
-.pos-halo { width: 48px; height: 48px; background: rgba(37, 99, 235, 0.14); }
-.pos-pulse { width: 28px; height: 28px; background: var(--primary); animation: pulse 2000ms var(--ease-out) infinite; }
-.pos-dot {
-  width: 30px; height: 30px; background: var(--primary); border: 3px solid #fff; box-sizing: border-box;
-  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-}
-@keyframes pulse { from { transform: scale(1); opacity: 0.5; } to { transform: scale(3.2); opacity: 0; } }
-.run:not([data-estado="correndo"]) .pos-pulse { animation: none; opacity: 0; }
-
-/* ---------------------------------------------------------------- Anotar */
-
-.form-screen { padding-bottom: calc(var(--safe-bottom) + 40px); }
-.form-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
-.hdr-btn {
-  min-height: 44px; padding: 0; border: 0; background: transparent;
-  font-size: 16px; font-weight: 500; color: var(--text-2);
-}
-.hdr-btn.primary { font-weight: 700; color: var(--primary-strong); }
-.hdr-btn:disabled { opacity: 0.5; }
-.hdr-title { margin: 0; font-size: 16px; font-weight: 700; }
-.summary-card {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 18px 20px; border-radius: 20px; background: var(--primary-soft); border: 1px solid #D6E3FD;
-}
-.card h2 + .chips, .form-screen .card h2 { font-size: 17px; }
-
-.chip {
-  position: relative; height: 40px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: var(--chip); color: var(--text); font-size: 14px; font-weight: 600;
-  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;
-}
-.chip::before { inset: -2px; }
-.chip[aria-pressed="true"] { background: var(--primary); color: #fff; }
-
-.rpe {
-  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; align-items: end;
-  height: 72px; border-radius: 8px; cursor: pointer;
-  touch-action: pan-y; /* arrastar na horizontal escolhe; na vertical, rola a página */
-}
-.rpe-bar { border-radius: 8px; background: var(--divider); transition: background-color 150ms ease; }
-.rpe-bar[data-on] { background: var(--c); }
-
-.field-lg { display: flex; flex-direction: column; gap: 8px; }
-.field-lg > span { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.field-lg select, .field-lg textarea {
-  border-radius: 14px; border: 1px solid var(--field-border); background: var(--field);
-  font-size: 16px; color: var(--text); width: 100%;
-}
-.field-lg select {
-  height: 48px; padding: 0 40px 0 14px; font-weight: 500;
-  -webkit-appearance: none; appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B6475' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 14px center;
-}
-.field-lg textarea { padding: 12px 14px; line-height: 1.5; resize: none; }
-.field-lg select:focus, .field-lg textarea:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
-.field input { width: 100%; min-width: 0; }
-.field input[aria-invalid="true"] { border-color: var(--danger); }
-
-/* ---------------------------------------------------------------- corrida ao vivo */
-
-.run { position: fixed; inset: 0; overflow: hidden; background: #EDF0F5; }
-.run-map {
-  position: absolute; top: 0; left: 0; right: 0; isolation: isolate;
-  height: calc(100% - var(--sheet-h, 462px) + 32px);
-}
-.run-map .leaflet-bottom { bottom: 32px; }
-.run-sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
-  display: flex; flex-direction: column; align-items: center; gap: 18px;
-  padding: 12px max(20px, calc((100% - 440px) / 2)) calc(var(--safe-bottom) + 20px);
-  background: #fff; border-radius: 32px 32px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.08);
-}
-.grabber { width: 40px; height: 5px; border-radius: 3px; background: #D5DCE8; }
-.run-status { gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
-.run-timer { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: -6px; font-size: 14px; }
-.run-timer .num {
-  font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -0.04em;
-  transition: opacity 200ms ease;
-}
-.run:is([data-estado="pausada"], [data-estado="finalizada"]) .run-timer .num { opacity: 0.4; }
-.run-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; text-align: center; }
-.run-stats > div { display: flex; flex-direction: column; gap: 2px; }
-.run-stats > div:nth-child(2) { border-left: 1px solid var(--divider); border-right: 1px solid var(--divider); }
-.run-stats .num { font-size: 30px; font-weight: 700; letter-spacing: -0.04em; }
-.run-stats .num + span { font-size: 13px; color: var(--text-2); }
-.run-strip {
-  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  padding: 10px 14px; border-radius: 14px; background: #F3F6FC; font-size: 13px; min-height: 40px;
-}
-.run-strip b { color: var(--text); }
-.run-strip .ok { color: var(--success-text); font-weight: 600; }
-.run-strip .warn { color: #B45309; font-weight: 600; }
-.run-ctrls { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ctrl-sm {
-  position: relative; width: 64px; height: 64px; border-radius: 50%; border: 0;
-  background: var(--chip); color: var(--text); font-size: 12px; font-weight: 600;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-}
-.ctrl-main {
-  width: 84px; height: 84px; border-radius: 50%; border: 0;
-  background: var(--primary); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32);
-  display: flex; align-items: center; justify-content: center;
-}
-.run-ctrls .press:active { transform: scale(0.96); }
-/* Volta e Segure só valem com a corrida gravando: antes disso ficam apagados */
-.ctrl-sm.side { transition: opacity 200ms var(--ease-out), transform 160ms var(--ease-out); }
-.ctrl-sm.side:disabled { opacity: 0.35; }
-.ctrl-main:disabled { opacity: 0.6; }
-
-/* Qualidade do GPS no topo do mapa: a cor do ponto muda com a precisão */
-.map-pill .dot { transition: background-color 200ms ease; }
-.map-pill[data-nivel="busca"] .dot { background: #A9B2C3; }
-.map-pill[data-nivel="fraco"] .dot { background: #D97706; }
-.map-pill[data-nivel="ruim"] .dot { background: var(--danger); }
-.run-hint { font-size: 12px; margin-top: -8px; }
-
-/* Segurar 1,5 s: o vermelho cobre o botão da esquerda para a direita (linear, deliberado);
-   ao soltar antes, volta rápido (200ms). A camada de cima repete o conteúdo em branco. */
-.hold { overflow: hidden; background: #FDECEC; box-shadow: inset 0 0 0 2px #F7B4B4; color: #9F1D10; touch-action: none; }
-.hold-face {
-  position: absolute; inset: 0; border-radius: 50%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-}
-.hold-fill {
-  background: var(--danger); color: #fff;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 200ms var(--ease-out);
-}
-.hold[data-holding] .hold-fill { clip-path: inset(0 0 0 0); transition: clip-path 1500ms linear; }
-
 /* ---------------------------------------------------------------- folha (bottom sheet) */
 
 .scrim {
@@ -472,14 +338,6 @@
 
 /* ---------------------------------------------------------------- Garmin */
 
-/* Hoje: corrida gravando enquanto se navega pelo app */
-.live-banner {
-  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px;
-  border-radius: 20px; background: #ECFDF3; box-shadow: inset 0 0 0 1px #BBF0CF;
-  color: var(--success-text); font-size: 13px;
-}
-.live-banner b { font-size: 15px; color: var(--text); }
-
 .live-line { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--success-text); }
 .live { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
 .live::after {
@@ -522,7 +380,7 @@
 @media (prefers-reduced-motion: reduce) {
   /* Menos movimento, não zero: entradas viram fade; o que indica estado continua */
   .bar, .fill, .split, .cal-dot, .km-mark span { animation: fadeIn 200ms ease backwards; }
-  .pos-pulse, .live::after { animation: none; opacity: 0; }
+  .live::after { animation: none; opacity: 0; }
   .seg-thumb, .knob, .vol-bar { transition: none; }
   .sheet, .scrim[data-open] .sheet { transform: none; transition: none; }
   .toast, .toast[data-pos] { transform: none; }

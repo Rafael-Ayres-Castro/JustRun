@@ -18,7 +18,9 @@ from sqlalchemy.engine import Connection
 
 from app.calc.metricas import MEIA_M
 from app.db.schema import (garmin_connections, goals, health_metrics, planned_workouts, profiles, run_notes,
+                           training_plans,
                            run_splits, runs, shoes)
+from app.repo import planos as planos_repo
 from app.repo._comum import para_utc
 from app.seed_rotas import ROTAS
 
@@ -117,7 +119,8 @@ def _nova_run(o: dict, quando: datetime, rnd: random.Random) -> tuple[dict, list
 
 
 def apagar_dados(conn: Connection, user_id: uuid.UUID) -> None:
-    for t in (run_notes, run_splits, planned_workouts, runs, shoes, goals, health_metrics, garmin_connections):
+    for t in (run_notes, run_splits, planned_workouts, training_plans, runs, shoes, goals, health_metrics,
+              garmin_connections):
         conn.execute(sa.delete(t).where(t.c.user_id == user_id))
 
 
@@ -225,8 +228,9 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
         id=uuid.uuid4(), user_id=user_id, kind="weekly_distance", weekly_km=30.0, active=False,
         achieved_at=para_utc(quando(215, 8, 0)), created_at=para_utc(quando(300, 12, 0))))
 
-    # planejados: um modelo de semana (ter, qui, sáb alternado, dom) das 8 semanas passadas até a
-    # próxima. Os que já passaram ficam ligados à corrida do dia; dia sem corrida é treino perdido.
+    # planejados: um modelo de semana (ter, qui, sáb alternado, dom) nas 8 semanas passadas.
+    # Os que já passaram ficam ligados à corrida do dia; dia sem corrida é treino perdido.
+    # Desta semana em diante vale o plano de prova (a meia maratona em 27 semanas).
     def modelo(semana: int, wd: int):
         if wd == 1:
             return (("tempo", "Tempo run 8 km", 8000, 285, 295, "Lagoa") if semana % 2
@@ -244,7 +248,7 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
         por_dia.setdefault(run["started_at"].astimezone(tz).date(), []).append(run)
     seg0 = hoje - timedelta(days=hoje.weekday()) - timedelta(weeks=8)
     linhas, avisado = [], False
-    for w in range(10):
+    for w in range(8):
         for wd in range(7):
             mk = modelo(w, wd)
             dia = seg0 + timedelta(weeks=w, days=wd)
@@ -265,6 +269,10 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
                 "created_at": para_utc(datetime.combine(seg0 - timedelta(days=1), time(20, 0), tz)),
             })
     conn.execute(sa.insert(planned_workouts), linhas)
+    from app import prova
+    plano = prova.criar(conn, user_id, tz, modelo="meia_27", race_date=prova.data_sugerida(hoje),
+                        target_time_s=5400, substituir=False)
+    n_plano = len(planos_repo.treinos_do_plano(conn, user_id, plano["id"]))
 
     # saúde: um registro por dia nos últimos 200 dias
     def previsao_meia(dia: date) -> float:
@@ -305,5 +313,6 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
     social = seed_social.popular(conn, user_id, tz, hoje, [run for run, _ in lista[:5]])
 
     return {"runs": len(lista), "run_splits": sum(len(p) for _, p in lista), "run_notes": len(notas),
-            "shoes": 2, "goals": 5, "planned_workouts": len(linhas), "health_metrics": len(saude),
+            "shoes": 2, "goals": 6, "training_plans": 1, "planned_workouts": len(linhas) + n_plano,
+            "health_metrics": len(saude),
             "garmin_connections": 1, **social}

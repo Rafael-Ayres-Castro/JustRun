@@ -282,9 +282,31 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **CSS:** `css/plano.css`. SVG não respeita o atributo `hidden` no Chromium: há `svg [hidden] { display: none }`.
 - **Testes:** 103 no total (`tests/test_plano.py` com 11).
 
+### Etapa 8: CONCLUÍDA
+
+- **Saiu a corrida ao vivo** (`views/corrida.js`, `gps.js`, `voz.js`, `/api/telas/corrida`, o banner da Hoje e o CSS). O `/api/runs/gps` ficou (testes e treinos antigos). Os treinos vêm do Garmin.
+- **Botão do meio da tab bar** (`js/central.js`, `<button class="tab-acao">`): com `me.garmin_conectado` (conexão `personal_api` ou `oauth`), sincroniza; gira enquanto busca e vira um check verde por 1,4 s. Sem Garmin, é "Adicionar treino" (`#/anotar/novo`). `garmin.js` chama `ctx.atualizarMe()` ao conectar e desconectar.
+  - `js/garmin-auto.js` tem um pedido só em andamento (`sincronizar({manual})`) e avisa pelo evento `justrun:sync` em `window`. A Hoje usa o evento para o ponto do Garmin. O `central.js` remonta a tela (`ctx.recarregar()`) se chegou corrida ou treino cumprido, mas não com uma folha aberta.
+  - O resumo da sincronização traz `cumpridos` (treinos do plano marcados como feitos); o toast diz "Recovery feito ✓".
+- **Migration** `20261209000000_plano_prova.sql`, espelhada no `schema.py`:
+  - `training_plans` (title, template, race_distance_m, target_time_s, start_date, race_date, goal_id, `weeks` [{n, fase, tipo, obs, km}], `tests` {"5k": {semana, distancia_m, nome, tempo_s}}, active);
+  - `planned_workouts` ganhou `plan_id`, `plan_week`, `pace_kind` (`limite`, `alvo`, `tiro`, `maximo`, `ritmo_10k`) e `pace_offset_s` (segundos sobre o ritmo de prova).
+- **Modelo** `app/plano_modelo.py`: as 27 semanas da planilha "Plano Meia Maratona 1h30.xlsx" (o arquivo fica fora do git), zonas, regras e as fórmulas (ritmo de prova = alvo ÷ 21,0975; ritmo de 10K = P·(10/21,0975)^0,06; Riegel 1,06). O total confere com a planilha: 1156,6 km. Os treinos ficam à meia-noite local, que quer dizer "sem horário" (`temHora` no frontend).
+- **Serviço** `app/prova.py`: `criar` (a prova precisa ser domingo; só um plano ativo, 409; apaga os planejados avulsos por fazer nas datas; cria a meta `race_time` ligada), `atualizar` (tempo alvo recalcula só os treinos por fazer e com `pace_offset_s`; data da prova leva todos os treinos; `testes` grava tempo digitado), `contexto` (semana n de N), `blocos` (ritmo dos trechos "em pace de prova/tempo" dentro do longão) e `zona`.
+  - Ritmo digitado à mão num treino do plano zera o `pace_offset_s` (deixa de seguir o tempo alvo).
+- **Comparação** (`telas.comparar_plano`): `limite` só avisa "rápido demais"; tiros e tempo não comparam a média (inclui aquecimento); testes e prova comparam o melhor trecho da distância (`_resultado_teste`) com o alvo.
+- **Rotas:** `POST /api/planos`, `PATCH`/`DELETE /api/planos/{id}`, `POST /api/planos/gerar` (501, com o `GerarPlanoIn` pronto para a IA), `GET /api/telas/prova`. `/api/telas/anotar/novo?planejado=` preenche o treino manual a partir de um planejado.
+- **Frontend:**
+  - `views/prova.js` (`#/prova`): contagem regressiva, fases com o marcador da semana, previsão, testes (digitar tempo, "Mudar a meta para…"), volume das 27 semanas com leitura por toque e "Ver a semana N" (`abrirSemana` de `plano.js`), zonas, regras, tempo alvo, data, apagar e o cartão "Gerar plano com IA · Em construção". Sem plano: o formulário do modelo.
+  - `plano.js`: topo com a semana do plano (fase, tipo, km, observação); treino do plano abre `folhaDetalhe` (exportada; a Hoje usa também), com ritmo por tipo, sensação, blocos, resultado do teste, "Lançar este treino" (`#/anotar/novo/:planejado`, sem Garmin), editar e apagar. "Repetir esta semana" some nas semanas do plano.
+  - Hoje: treino do dia com descrição, ritmo por tipo, sensação e "Detalhes"; a meta de prova leva a `#/prova` quando há plano.
+  - `dominio.js`: `ritmoTexto`, `temHora`, `COR_FASE`.
+- **Seed:** o plano da meia começa na semana atual, com 1:30:00 (as 8 semanas anteriores mantêm o padrão genérico).
+- **Testes:** 114 no total (`tests/test_prova.py` com 11).
+
 ### Próxima etapa
 
-- Nenhuma definida. Ficaram para depois: grupos e desafios entre amigos, enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
+- Nenhuma definida. Ficaram para depois: gerar o plano com IA (a rota e o formulário já existem), grupos e desafios entre amigos, enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
 
 ## Cuidados no ambiente
 
@@ -292,4 +314,4 @@ Trabalhe por etapas. Ao fim de cada uma:
 - A porta 8765 já está ocupada por um processo do usuário: não mexer, testar em 8777.
 - Não use `pkill -f` com um padrão que apareça na própria linha de comando: ele derruba o shell. Mate pelo PID (`ss -ltnp`).
 - Para screenshots, use o Chromium headless do cache: `~/.cache/ms-playwright/chromium_headless_shell-1248/*/chrome-headless-shell`, com `executable_path` e o device "iPhone 14". O WebKit do cache não bate com a versão do playwright do pip. O pacote `playwright` não está em nenhum venv: instale num venv descartável fora do repositório.
-- **Limite do iOS:** um PWA perde o GPS com a tela travada. Os bpm ao vivo aparecem como "—", porque o celular não mede FC; o treino oficial deve vir pelo Garmin.
+- O app não grava corridas (a corrida ao vivo saiu na etapa 8): os treinos vêm do Garmin ou são lançados à mão.

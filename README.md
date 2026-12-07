@@ -46,7 +46,7 @@ cd backend && ../.venv/bin/python -m app.cli seed
 
 O `seed` apaga os dados do usuário local antes de gravar.
 
-Para testar no iPhone pela rede de casa, rode com `--host 0.0.0.0` e abra `http://IP-DO-PC:8000`. O GPS e a instalação como app exigem HTTPS, então eles só funcionam no deploy.
+Para testar no iPhone pela rede de casa, rode com `--host 0.0.0.0` e abra `http://IP-DO-PC:8000`. A instalação como app exige HTTPS, então ela só funciona no deploy.
 
 Outros comandos, rodados a partir de `backend/`:
 
@@ -64,20 +64,21 @@ Outros comandos, rodados a partir de `backend/`:
 
 A documentação interativa fica em http://127.0.0.1:8000/docs.
 
-- **Telas** (`/api/telas/...`): `hoje`, `treinos`, `calendario`, `treino/{id}`, `anotar/{id|novo}`, `evolucao`, `garmin` e `corrida`. Cada uma devolve tudo o que a tela mostra, já calculado no backend.
-- **CRUD:** `/api/runs` (com `/gps` e `/{id}/note`), `/api/shoes`, `/api/goals`, `/api/planned` e `PATCH /api/me`.
+- **Telas** (`/api/telas/...`): `hoje`, `treinos`, `calendario`, `treino/{id}`, `anotar/{id|novo}`, `evolucao`, `plano`, `metas`, `prova` e `garmin`. Cada uma devolve tudo o que a tela mostra, já calculado no backend.
+- **CRUD:** `/api/runs` (com `/{id}/note`), `/api/shoes`, `/api/goals`, `/api/planned` e `PATCH /api/me`.
+- **Plano de prova:** `POST /api/planos` (a partir do modelo), `PATCH` e `DELETE /api/planos/{id}`. `POST /api/planos/gerar` é o lugar do plano feito por IA e responde 501 por enquanto.
 - **Garmin:** `/api/garmin/conectar`, `/sync`, `/importar`, `/opcoes`, `DELETE /api/garmin`, `/oauth/inicio` e `/oauth/callback`, e o webhook `POST /webhooks/garmin`.
 - **Fuso:** o app manda o cabeçalho `X-Timezone`, e "hoje", "semana" e o calendário usam esse fuso. Sem o cabeçalho, vale `DEFAULT_TIMEZONE`.
 - **Cálculos:** ficam em `backend/app/calc/`, como funções puras testadas. São eles: ritmo, parciais por km, totais, melhor trecho contínuo, Riegel, zonas de FC, comparação com o treino parecido anterior e projeção da meta.
 
-## Corrida ao vivo
+## Plano de prova
 
-- A gravação usa `watchPosition` e descarta pontos com precisão pior que 25 m e saltos acima de 9 m/s.
-- O Wake Lock mantém a tela acesa.
-- O estado fica no `localStorage`. Navegar pelo app ou recarregar a página não perde a corrida.
-- Ao salvar, o backend recalcula a distância, as parciais e o percurso a partir dos pontos.
-- O id da corrida é gerado no aparelho. Se o envio for repetido, a corrida não duplica.
-- **Limite do iOS:** com a tela travada, o PWA não recebe GPS. O trecho sem pontos vira uma reta.
+O app não grava corridas: os treinos chegam do Garmin pelo botão do meio da barra (**Sincronizar**). Sem Garmin, o mesmo botão vira **Adicionar treino**, para lançar à mão.
+
+- **Modelo "Meia maratona"** (`backend/app/plano_modelo.py`): as 27 semanas da planilha, com recovery na terça, tiros na quarta, tempo run na sexta e longão no domingo. Tem fases (Base, Construção, Específica, Polimento), semanas de descarga e testes de 5K (semana 1), 10K (semana 12) e 15K (semana 21).
+- **Ritmos:** todos derivam do ritmo de prova (tempo alvo ÷ 21,0975 km). Cada treino guarda o deslocamento em segundos. Mudar o tempo alvo recalcula os treinos que ainda vão acontecer.
+- **Feito ou não:** a corrida do dia que chega do Garmin marca o treino como feito. O recovery e o longão avisam se o ritmo passou do limite. Nos testes vale o melhor trecho contínuo da distância, sem o aquecimento, e a fórmula de Riegel dá a previsão para a meia.
+- **Tela da prova** (`#/prova`): contagem regressiva, fases, testes com previsão e sugestão de meta, volume das 27 semanas, zonas de ritmo e regras. Ali também ficam o tempo alvo, a data da prova e o "Gerar com IA" (em construção).
 
 ## Garmin
 
@@ -95,7 +96,7 @@ Três fontes, com a mesma interface (`backend/app/integrations/garmin.py`). Quem
 Duplicidade:
 
 - O mesmo id de atividade do Garmin não entra duas vezes.
-- Se o celular gravou a mesma corrida pelo GPS (até 10 minutos de diferença no início e distância parecida), as duas viram uma só, com os dados do relógio. A anotação, o título e o tipo escolhidos no app continuam.
+- Se a mesma corrida já foi lançada à mão (até 10 minutos de diferença no início e distância parecida), as duas viram uma só, com os dados do relógio. A anotação, o título e o tipo escolhidos no app continuam.
 - O tipo de um treino novo sai do título ("longão", "tiros", "regenerativo"…) ou do treino planejado para o dia. Sem pista, fica "Leve".
 
 A Personal API não tem previsão de prova nem status de treino; a previsão continua vindo dos seus treinos (Riegel). O envio de treinos ao relógio fica para depois.
@@ -129,7 +130,7 @@ No iPhone, abra o endereço do app no Safari e use **Compartilhar > Adicionar à
   - **supabase-js:** a versão está fixa em `auth.js` e fica guardada depois da primeira vez.
   - **Mapas:** os tiles já vistos ficam guardados, até 3000. Áreas novas não são baixadas de antemão, porque a política do OpenStreetMap proíbe.
   - **Dados:** as telas pedem os dados à API primeiro. Se ela não responder em 3 s (sem sinal, ou o servidor gratuito acordando), aparecem os dados da última vez, e uma faixa no topo avisa: "Sem conexão · dados de 14:32". Quando a conexão volta, a faixa oferece "Atualizar".
-  - Salvar ou alterar alguma coisa exige internet. A corrida gravada sem sinal fica no aparelho e é salva sozinha quando a conexão volta, se a tela da corrida estiver aberta.
+  - Salvar ou alterar alguma coisa exige internet.
 - **Versão nova:** qualquer mudança em `frontend/` muda a versão do service worker. O app mostra "Nova versão do app · Atualizar" e só troca quando a pessoa toca. Ele confere se há versão nova ao voltar para o app, no máximo a cada 30 minutos.
 - **Depois de mudar o frontend:** rode `python -m app.cli pwa` em `backend/`. O comando grava no `sw.js` a versão e a lista de arquivos, e o `test_pwa.py` falha se isso ficar para trás. Em desenvolvimento, a API já serve o `sw.js` recalculado.
 - **Ao sair da conta,** os dados guardados da pessoa são apagados do aparelho.
@@ -146,7 +147,7 @@ O service worker e a instalação exigem HTTPS. Em `http://127.0.0.1` também fu
 
 ## Deploy
 
-O app precisa de HTTPS: sem ele, não há GPS, instalação nem service worker. Antes, faça os passos de [Usar com o Supabase](#usar-com-o-supabase).
+O app precisa de HTTPS: sem ele, não há instalação nem service worker. Antes, faça os passos de [Usar com o Supabase](#usar-com-o-supabase).
 
 ### Opção 1 (recomendada): um serviço só no Render
 
@@ -200,3 +201,4 @@ A `GARMIN_API_KEY` não vale no modo supabase: cada pessoa cola a própria chave
 - [x] Etapa 5: PWA offline (manifest, ícones, service worker e deploy)
 - [x] Etapa 6: amigos (feed, curtidas, comentários, seguir), perfil com conquistas, avisos de voz e imagem para compartilhar
 - [x] Etapa 7: plano de treinos semanal, treino do dia, metas de evolução e gráficos de distância e ritmo
+- [x] Etapa 8: plano de prova (meia maratona em 27 semanas), testes com previsão, botão Sincronizar no lugar da corrida ao vivo

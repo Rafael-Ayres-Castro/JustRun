@@ -161,7 +161,7 @@ def test_planejado_com_faixa_invertida(c):
 
 def test_telas_vazias_nao_quebram(c):
     for url in ("/api/telas/hoje", "/api/telas/treinos", "/api/telas/calendario?ano=2026&mes=2",
-                "/api/telas/evolucao?periodo=1A", "/api/telas/garmin", "/api/telas/corrida", "/api/telas/anotar/novo"):
+                "/api/telas/evolucao?periodo=1A", "/api/telas/garmin", "/api/telas/prova", "/api/telas/anotar/novo"):
         assert c.get(url, headers=H).status_code == 200, url
     h = c.get("/api/telas/hoje", headers=H).json()
     assert h["ultimo"] is None and h["meta"] is None and h["semana"]["km"] == 0
@@ -172,9 +172,11 @@ def test_telas_com_seed(semeado):
     hoje = c.get("/api/telas/hoje", headers=H).json()
     assert hoje["semana"]["meta_km"] == 37
     assert len(hoje["semana"]["dias"]) == 7 and sum(d["hoje"] for d in hoje["semana"]["dias"]) == 1
-    assert hoje["meta"]["fonte"] == "garmin" and 0 < hoje["meta"]["progresso"] < 1
+    # a meta de prova nasce com o plano do seed (agora), então o progresso começa do zero
+    assert hoje["meta"]["fonte"] == "garmin" and hoje["meta"]["target_time_s"] == 5400
     td = hoje["treino_do_dia"]
     assert td["tem_plano"] and td["estado"] in ("hoje", "feito", "descanso")
+    assert td["plano"]["semana"] == 1 and td["plano"]["total"] == 27
     assert td["proximo"] is None or td["proximo"]["title"]
 
     lista = c.get("/api/telas/treinos?semanas=2", headers=H).json()

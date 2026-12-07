@@ -49,9 +49,10 @@ def treino(run_id: str, ctx: telas.Ctx = Depends(get_ctx)):
 
 
 @router.get("/anotar/{run_id}")
-def anotar(run_id: str, ctx: telas.Ctx = Depends(get_ctx)):
+def anotar(run_id: str, planejado: str | None = None, ctx: telas.Ctx = Depends(get_ctx)):
+    """`planejado`: lançar à mão um treino do plano (o formulário já vem preenchido com ele)."""
     i = None if run_id == "novo" else c.uid(run_id)
-    d = telas.anotar(ctx, i) if run_id == "novo" or i else None
+    d = telas.anotar(ctx, i, c.uid(planejado) if planejado else None) if run_id == "novo" or i else None
     if d is None:
         raise HTTPException(404, "Treino não encontrado")
     return d
@@ -77,9 +78,9 @@ def garmin(ctx: telas.Ctx = Depends(get_ctx)):
     return telas.garmin(ctx)
 
 
-@router.get("/corrida")
-def corrida(ctx: telas.Ctx = Depends(get_ctx)):
-    return telas.corrida(ctx)
+@router.get("/prova")
+def prova(ctx: telas.Ctx = Depends(get_ctx)):
+    return telas.prova(ctx)
 
 
 @router.get("/perfil")

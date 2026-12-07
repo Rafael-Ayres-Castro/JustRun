@@ -19,6 +19,7 @@ RUN_TYPES = ("regenerativo", "leve", "longao", "tempo", "intervalado", "prova")
 RUN_SOURCES = ("manual", "gps", "garmin")
 VISIBILIDADES = ("public", "followers", "private")
 GOAL_KINDS = ("race_time", "weekly_distance", "pace", "long_run")
+PACE_KINDS = ("limite", "alvo", "tiro", "maximo", "ritmo_10k")
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -139,6 +140,26 @@ goals = sa.Table(
     sa.CheckConstraint(_in("kind", GOAL_KINDS), name="goals_kind_check"),
 )
 
+# migration 20261209000000: plano de prova (os treinos dele ficam em planned_workouts)
+training_plans = sa.Table(
+    "training_plans", metadata,
+    _id(),
+    _user_id(),
+    sa.Column("title", sa.Text, nullable=False),
+    sa.Column("template", sa.Text),
+    sa.Column("race_distance_m", sa.Float, nullable=False),
+    sa.Column("target_time_s", sa.Integer, nullable=False),
+    sa.Column("start_date", sa.Date, nullable=False),
+    sa.Column("race_date", sa.Date, nullable=False),
+    sa.Column("goal_id", sa.Uuid, sa.ForeignKey("goals.id", ondelete="SET NULL")),
+    sa.Column("weeks", JSON, nullable=False, default=list),
+    sa.Column("tests", JSON, nullable=False, default=dict),
+    sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
+    _now("created_at"),
+    _now("updated_at"),
+    sa.CheckConstraint("race_date > start_date", name="training_plans_dates_check"),
+)
+
 planned_workouts = sa.Table(
     "planned_workouts", metadata,
     _id(),
@@ -154,7 +175,13 @@ planned_workouts = sa.Table(
     sa.Column("completed_run_id", sa.Uuid, sa.ForeignKey("runs.id", ondelete="SET NULL")),
     sa.Column("sent_to_watch_at", TS),
     _now("created_at"),
+    # migration 20261209000000
+    sa.Column("plan_id", sa.Uuid, sa.ForeignKey("training_plans.id", ondelete="CASCADE"), index=True),
+    sa.Column("plan_week", sa.Integer),
+    sa.Column("pace_kind", sa.Text),
+    sa.Column("pace_offset_s", sa.Float),
     sa.CheckConstraint(_in("run_type", RUN_TYPES), name="planned_workouts_run_type_check"),
+    sa.CheckConstraint(f"pace_kind is null or {_in('pace_kind', PACE_KINDS)}", name="planned_workouts_pace_kind_check"),
 )
 
 garmin_connections = sa.Table(

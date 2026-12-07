@@ -1,14 +1,12 @@
 import { api, configureApi, getPublicConfig } from "./api.js";
 import { createAuth } from "./auth.js";
-import { continuarSeGravando, corridaAtiva } from "./gps.js";
+import { ligarBotaoCentral } from "./central.js";
 import { esquecerDados, guardarCdn, iniciarPwa, quandoAssumir } from "./pwa.js";
 import { fecharFolhas } from "./ui.js";
-import "./voz.js"; // avisos de voz da corrida: ouvem o GPS desde o boot
 import { amigos } from "./views/amigos.js";
 import { anotar } from "./views/anotar.js";
 import { atividade } from "./views/atividade.js";
 import { buscar } from "./views/buscar.js";
-import { corrida } from "./views/corrida.js";
 import { evolucao } from "./views/evolucao.js";
 import { garmin } from "./views/garmin.js";
 import { hoje } from "./views/hoje.js";
@@ -18,6 +16,7 @@ import { notificacoes } from "./views/notificacoes.js";
 import { perfil } from "./views/perfil.js";
 import { pessoa } from "./views/pessoa.js";
 import { plano } from "./views/plano.js";
+import { prova } from "./views/prova.js";
 import { treino } from "./views/treino.js";
 import { treinos } from "./views/treinos.js";
 
@@ -26,6 +25,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 
 const view = document.getElementById("view");
 const tabbar = document.querySelector(".tabbar");
+let central = null; // botão do meio da tab bar (js/central.js)
 
 // #/nome/param → tela. `aba`: item destacado na tab bar; `tabs`: mostra a tab bar.
 const ROUTES = {
@@ -36,12 +36,12 @@ const ROUTES = {
   garmin: { view: garmin, tabs: false },
   plano: { view: plano, tabs: false },
   metas: { view: metas, tabs: false },
+  prova: { view: prova, tabs: false }, // plano de prova: configuração, testes e zonas
   perfil: { view: perfil, tabs: false },
   pessoa: { view: pessoa, tabs: false }, // #/pessoa/:handle
   atividade: { view: atividade, tabs: false }, // #/atividade/:id (treino de outra pessoa)
   buscar: { view: buscar, tabs: false },
   notificacoes: { view: notificacoes, tabs: false },
-  corrida: { view: corrida, tabs: false },
   treino: { view: treino, tabs: false }, // #/treino/:id
   anotar: { view: anotar, tabs: false }, // #/anotar/:id ou #/anotar/novo
 };
@@ -64,9 +64,11 @@ const ctx = {
     substituindo = true;
     location.replace(hash);
   },
-  // O perfil mudou (nome): Hoje cumprimenta pelo nome novo
+  // O perfil mudou (nome, Garmin conectado): Hoje cumprimenta pelo nome novo e o botão central
+  // da tab bar troca entre Sincronizar e Adicionar treino
   async atualizarMe() {
     ctx.me = await api("/api/me");
+    central.atualizar(ctx.me);
   },
   // Monta a tela atual de novo (chegaram dados novos), sem perder a rolagem
   async recarregar() {
@@ -132,7 +134,6 @@ async function render() {
     if (a.dataset.tab === rota.aba) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  tabbar.querySelector(".tab-run").toggleAttribute("data-ativa", !!corridaAtiva());
 
   const minha = ++versao;
   carregando(true);
@@ -163,7 +164,7 @@ function enterApp() {
   entering ??= (async () => {
     try {
       ctx.me = await api("/api/me");
-      continuarSeGravando();
+      central.atualizar(ctx.me);
       if (!location.hash || location.hash.startsWith("#access_token")) history.replaceState(null, "", "#/hoje");
       await render();
     } finally {
@@ -189,6 +190,8 @@ async function boot() {
   }
   ctx.auth = await createAuth(cfg);
   configureApi({ getToken: () => ctx.auth.getToken(), unauthorized: () => ctx.auth.signOut().then(showLogin) });
+
+  central = ligarBotaoCentral(tabbar.querySelector(".tab-acao"), ctx);
 
   ctx.auth.onChange((event, session) => {
     if (event === "SIGNED_IN" && session && !ctx.me) enterApp();

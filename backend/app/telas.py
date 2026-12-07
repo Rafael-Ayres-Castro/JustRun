@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.engine import Connection
 
 from app import cripto
+from app import plano_modelo as pm
+from app import prova as pv
 from app.calc import agregados as ag
 from app.calc import balanco as bal
 from app.calc import geo
@@ -42,6 +44,7 @@ class Ctx:
     tz: ZoneInfo
     agora: datetime = field(init=False)
     hoje: date = field(init=False)
+    cache: dict = field(init=False, default_factory=dict)  # leituras repetidas numa requisição
 
     def __post_init__(self):
         self.agora = datetime.now(self.tz)
@@ -143,7 +146,8 @@ def _garmin_curto(ctx: Ctx) -> dict:
 
 def planejado(p: dict) -> dict:
     return {k: p[k] for k in ("id", "scheduled_for", "run_type", "title", "target_distance_m",
-                              "target_pace_min_s", "target_pace_max_s", "location", "notes")} \
+                              "target_pace_min_s", "target_pace_max_s", "location", "notes",
+                              "plan_id", "plan_week", "pace_kind", "pace_offset_s")} \
         | {"tipo_rotulo": TIPOS[p["run_type"]]}
 
 
@@ -172,25 +176,64 @@ def casar_planejados(ctx: Ctx, ps: list[dict], rs: list[dict]) -> list[dict]:
     return out
 
 
-def comparar_plano(p: dict, run: dict) -> dict:
-    """Real contra o planejado: fração da distância e se o ritmo ficou na faixa."""
+def comparar_plano(p: dict, run: dict, trecho_ritmo: float | None = None) -> dict:
+    """Real contra o planejado: fração da distância e como ficou o ritmo.
+
+    O ritmo médio só diz algo quando o treino é todo no mesmo ritmo:
+    - limite (recovery, longão leve): mais lento é ok; só avisa se passou do limite;
+    - tiro e alvo (tiros, tempo run): a média inclui aquecimento e trotes, então não compara;
+    - teste e prova: compara o melhor trecho da distância (`trecho_ritmo`) com o alvo;
+    - planejado avulso (sem pace_kind): a faixa digitada, ±3 s.
+    """
     out: dict = {"distancia": run["distance_m"] / p["target_distance_m"] if p["target_distance_m"] else None,
                  "ritmo": None}
     pace = run["avg_pace_s_per_km"]
     a, b = p["target_pace_min_s"], p["target_pace_max_s"]
-    if pace and (a or b):
+    kind = p.get("pace_kind")
+    if kind == "limite":
+        if pace and a:
+            out["ritmo"] = "rapido" if pace < a - 5 else "no_alvo"
+    elif p["run_type"] == "prova" and kind in ("alvo", "ritmo_10k", "maximo"):
+        if trecho_ritmo and a and kind != "maximo":
+            out["ritmo"] = "rapido" if trecho_ritmo < a - 3 else "lento" if trecho_ritmo > a + 5 else "no_alvo"
+    elif kind is None and pace and (a or b):
         lo, hi = a or b, b or a
         out["ritmo"] = "rapido" if pace < lo - 3 else "lento" if pace > hi + 3 else "no_alvo"
     return out
 
 
-def item_plano(c: dict) -> dict:
-    run = c["run"]
-    return planejado(c["p"]) | {
-        "status": c["status"],
-        "run": resumo(run) if run else None,
-        "comparacao": comparar_plano(c["p"], run) if run else None,
-    }
+def _resultado_teste(ctx: Ctx, run: dict, distancia_m: float) -> float | None:
+    """Tempo do melhor trecho contínuo da distância dentro da corrida (sem aquecimento)."""
+    if run["distance_m"] < distancia_m * 0.98:
+        return None
+    ps = runs_repo.parciais(ctx.conn, ctx.user_id, [run["id"]])[run["id"]]
+    t = m.melhor_trecho(m.parciais_ou_inteira(run, ps), distancia_m)
+    if t is None and run["distance_m"] >= distancia_m:  # treino manual: a corrida inteira
+        t = run["duration_s"] * distancia_m / run["distance_m"]
+    return t
+
+
+def item_plano(c: dict, ctx: Ctx | None = None) -> dict:
+    p, run = c["p"], c["run"]
+    out = planejado(p) | {"status": c["status"], "run": resumo(run) if run else None,
+                          "zona": None, "blocos": None, "teste": None}
+    trecho = None
+    plan = pv.do_usuario(ctx.conn, ctx.user_id, ctx.cache) if ctx and p.get("plan_id") else None
+    if plan and plan["id"] == p["plan_id"]:
+        out["zona"] = pv.zona(p)
+        semana_p = pv.treinos_da_semana(ctx.conn, ctx.user_id, plan, p["plan_week"], ctx.cache)
+        out["blocos"] = pv.blocos(p, plan, semana_p)
+        t = pv.teste_do_planejado(plan, p)
+        if t:
+            chave, defn = t
+            auto = _resultado_teste(ctx, run, defn["distancia_m"]) if run else None
+            manual = defn.get("tempo_s")
+            tempo = manual or auto
+            trecho = tempo / (defn["distancia_m"] / 1000) if tempo else None
+            out["teste"] = {"chave": chave, "nome": defn["nome"], "distancia_m": defn["distancia_m"],
+                            "tempo_s": tempo, "fonte": "manual" if manual else "garmin" if auto else None}
+    out["comparacao"] = comparar_plano(p, run, trecho) if run else None
+    return out
 
 
 def _ritmos_sugeridos(ctx: Ctx) -> dict[str, list[float]]:
@@ -238,13 +281,15 @@ def hoje(ctx: Ctx) -> dict:
     feitos = [c for c in casados if c["status"] == "feito"]
     depois = next((p for p in pendentes if ag.dia_local(p["scheduled_for"], ctx.tz) > ctx.hoje), None)
     if por_fazer:
-        do_dia = {"estado": "hoje", "treino": item_plano(por_fazer[0])}
+        do_dia = {"estado": "hoje", "treino": item_plano(por_fazer[0], ctx)}
     elif feitos:
-        do_dia = {"estado": "feito", "treino": item_plano(feitos[0])}
+        do_dia = {"estado": "feito", "treino": item_plano(feitos[0], ctx)}
     else:
         do_dia = {"estado": "descanso", "treino": None, "correu_hoje": bool(corridas_hoje)}
     do_dia["proximo"] = planejado(depois) if depois else None
     do_dia["tem_plano"] = bool(pendentes or de_hoje)
+    plan = pv.do_usuario(ctx.conn, ctx.user_id, ctx.cache)
+    do_dia["plano"] = pv.contexto(plan, ctx.hoje, ctx.hoje) if plan else None
 
     g = planos.meta_ativa(ctx.conn, ctx.user_id, "race_time")
     desde = min(ctx.agora, g["created_at"]) - JANELA_ESFORCOS if g else ctx.agora
@@ -374,7 +419,7 @@ def treino(ctx: Ctx, run_id: uuid.UUID) -> dict | None:
 
 # ---------------------------------------------------------------- Anotar
 
-def anotar(ctx: Ctx, run_id: uuid.UUID | None) -> dict | None:
+def anotar(ctx: Ctx, run_id: uuid.UUID | None, planned_id: uuid.UUID | None = None) -> dict | None:
     r = None
     if run_id is not None:
         r = runs_repo.obter(ctx.conn, ctx.user_id, run_id)
@@ -393,7 +438,13 @@ def anotar(ctx: Ctx, run_id: uuid.UUID | None) -> dict | None:
         "shoes": [{"id": s["id"], "name": s["name"], "km": s["km"], "limit_km": s["limit_km"]} for s in tenis],
         # treino novo abre como "leve" no formulário
         "tenis_sugerido": notes_repo.tenis_sugerido(ctx.conn, ctx.user_id, r["run_type"] if r else "leve"),
+        "planejado": _planejado_por_fazer(ctx, planned_id) if planned_id and r is None else None,
     }
+
+
+def _planejado_por_fazer(ctx: Ctx, planned_id: uuid.UUID) -> dict | None:
+    ps = [p for p in planos.listar_planejados(ctx.conn, ctx.user_id, pendentes=True) if p["id"] == planned_id]
+    return planejado(ps[0]) if ps else None
 
 
 # ---------------------------------------------------------------- Evolução
@@ -561,7 +612,7 @@ def plano(ctx: Ctx, semana: date | None) -> dict:
         d = seg + timedelta(days=i)
         dias.append({
             "data": d, "rotulo": ag.DIAS_CURTOS[i], "hoje": d == ctx.hoje, "passado": d < ctx.hoje,
-            "itens": [item_plano(c) for c in casados if c["dia"] == d],
+            "itens": [item_plano(c, ctx) for c in casados if c["dia"] == d],
             "extras": [resumo(r) for r in sorted(rs, key=lambda r: r["started_at"])
                        if r["id"] not in usadas and ag.dia_local(r["started_at"], ctx.tz) == d],
         })
@@ -580,6 +631,110 @@ def plano(ctx: Ctx, semana: date | None) -> dict:
         "meta_semanal_km": meta_semanal_km(ctx),
         "anterior_tem_plano": bool(anterior),
         "ritmos_sugeridos": _ritmos_sugeridos(ctx),
+        "prova": _prova_da_semana(ctx, seg),
+    }
+
+
+def _prova_da_semana(ctx: Ctx, seg: date) -> dict | None:
+    plan = pv.do_usuario(ctx.conn, ctx.user_id, ctx.cache)
+    if plan is None:
+        return None
+    out = pv.contexto(plan, seg, ctx.hoje)
+    if out is None:
+        # fora das semanas do plano: só o aviso de quando começa ou que terminou
+        return {"id": plan["id"], "title": plan["title"], "semana": None,
+                "antes": seg < plan["start_date"], "start_date": plan["start_date"], "race_date": plan["race_date"]}
+    return out
+
+
+# ---------------------------------------------------------------- Prova (plano de prova)
+
+def _fases(plan: dict) -> list[dict]:
+    out: list[dict] = []
+    for w in plan["weeks"]:
+        if out and out[-1]["nome"] == w["fase"]:
+            out[-1]["ate"] = w["n"]
+        else:
+            out.append({"nome": w["fase"], "de": w["n"], "ate": w["n"]})
+    return out
+
+
+def _testes(ctx: Ctx, plan: dict, casados: list[dict]) -> list[dict]:
+    out = []
+    dist = plan["race_distance_m"]
+    for chave, t in (plan["tests"] or {}).items():
+        c = next((x for x in casados if x["p"]["plan_week"] == t["semana"] and x["p"]["run_type"] == "prova"), None)
+        run = c["run"] if c else None
+        auto = _resultado_teste(ctx, run, t["distancia_m"]) if run else None
+        tempo = t.get("tempo_s") or auto
+        prev = pm.riegel(tempo, t["distancia_m"], dist) if tempo else None
+        sugestao = None
+        if prev and prev > plan["target_time_s"] + 30:
+            sugestao = pm.arredondar_meta(prev)
+        out.append({
+            "chave": chave, "nome": t["nome"], "semana": t["semana"], "distancia_m": t["distancia_m"],
+            "data": c["dia"] if c else None, "status": c["status"] if c else "futuro",
+            "planned_id": c["p"]["id"] if c else None, "run_id": run["id"] if run else None,
+            "tempo_s": tempo, "fonte": "manual" if t.get("tempo_s") else "garmin" if auto else None,
+            "auto_s": auto, "previsao_s": prev, "sugestao_s": sugestao,
+            "ritmo_alvo": c["p"]["target_pace_min_s"] if c else None,
+        })
+    return out
+
+
+def prova(ctx: Ctx) -> dict:
+    """A tela do plano de prova: configuração, testes, fases, volume por semana e zonas.
+    Sem plano: os modelos para criar um e a data sugerida."""
+    plan = pv.do_usuario(ctx.conn, ctx.user_id, ctx.cache)
+    modelos = [{"chave": k} | v for k, v in pm.MODELOS.items()]
+    if plan is None:
+        sugerida = pv.data_sugerida(ctx.hoje)
+        inicio = pm.inicio_do_plano(sugerida)
+        return {"plano": None, "modelos": modelos, "hoje": ctx.hoje, "data_sugerida": sugerida,
+                "conflitos": pv.conflitos(ctx.conn, ctx.user_id, ctx.tz, max(inicio, ctx.hoje), sugerida),
+                "meta_atual": _meta_prova(ctx, [])}
+
+    ps = planos.treinos_do_plano(ctx.conn, ctx.user_id, plan["id"])
+    fim = plan["race_date"] + timedelta(days=1)
+    rs = runs_repo.listar(ctx.conn, ctx.user_id, desde=ctx.dia(plan["start_date"]), ate=ctx.dia(fim))
+    casados = casar_planejados(ctx, ps, rs)
+    n_atual = pv.numero_da_semana(plan, ctx.hoje)
+
+    semanas = []
+    for w in plan["weeks"]:
+        ini = plan["start_date"] + timedelta(weeks=w["n"] - 1)
+        cs = [c for c in casados if c["p"]["plan_week"] == w["n"]]
+        semanas.append({
+            "n": w["n"], "inicio": ini, "fase": w["fase"], "tipo": w["tipo"], "obs": w.get("obs"),
+            "km_plano": sum(c["p"]["target_distance_m"] or 0 for c in cs) / 1000,
+            "km_feito": sum(r["distance_m"] for r in rs
+                            if ini <= ag.dia_local(r["started_at"], ctx.tz) < ini + timedelta(days=7)) / 1000,
+            "treinos": len(cs), "feitos": sum(1 for c in cs if c["status"] == "feito"),
+            "perdidos": sum(1 for c in cs if c["status"] == "perdido"),
+            "atual": w["n"] == n_atual,
+        })
+
+    rs_prev = _corridas_com_parciais(ctx, ctx.agora - JANELA_ESFORCOS)
+    previsto, fonte = previsao(ctx, rs_prev, plan["race_distance_m"], ctx.agora)
+    ritmo_s = pv.ritmo_prova(plan)
+    passados = [c for c in casados if c["status"] in ("feito", "perdido")]
+    return {
+        "plano": {
+            "id": plan["id"], "title": plan["title"], "template": plan["template"],
+            "race_distance_m": plan["race_distance_m"], "target_time_s": plan["target_time_s"],
+            "start_date": plan["start_date"], "race_date": plan["race_date"],
+            "dias_para_prova": (plan["race_date"] - ctx.hoje).days,
+            "semana_atual": n_atual, "total_semanas": len(plan["weeks"]),
+            "fase_atual": next((w["fase"] for w in plan["weeks"] if w["n"] == n_atual), None),
+            "ritmo_prova": ritmo_s, "ritmo_10k": pm.ritmo_10k(ritmo_s, plan["race_distance_m"]),
+            "fases": _fases(plan), "semanas": semanas, "testes": _testes(ctx, plan, casados),
+            "zonas": pv.zonas(plan), "regras": list(pm.REGRAS),
+            "feitos": sum(1 for c in passados if c["status"] == "feito"), "passados": len(passados),
+            "total_treinos": len(ps),
+            "km_plano": sum(s["km_plano"] for s in semanas),
+            "previsao_s": previsto, "previsao_fonte": fonte,
+        },
+        "modelos": modelos, "hoje": ctx.hoje,
     }
 
 
@@ -711,12 +866,3 @@ def garmin(ctx: Ctx) -> dict:
         "opcoes": cfg.get("opcoes", {}), "recebidos": recebidos[:4], "ultimo_km": ultimo_km,
         "restantes": cfg.get("restantes") or 0,
     } | folha
-
-
-# ---------------------------------------------------------------- Corrida ao vivo
-
-def corrida(ctx: Ctx) -> dict:
-    """O planejado de hoje, se houver: dá o tipo, a distância e o ritmo alvo da corrida."""
-    ps = planos.listar_planejados(ctx.conn, ctx.user_id, desde=ctx.dia(ctx.hoje),
-                                  ate=ctx.dia(ctx.hoje + timedelta(days=1)), pendentes=True)
-    return {"planejado": planejado(ps[0]) if ps else None}
