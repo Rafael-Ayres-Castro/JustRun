@@ -108,9 +108,13 @@ function telaDeErro(e) {
   // 503: a API sabe o motivo (ex.: o banco está sem a migration mais recente)
   const msg = e?.status === 0 ? "Sem conexão com o servidor."
     : e?.status === 503 && e.message ? e.message : "Algo deu errado ao abrir esta tela.";
+  // O detalhe técnico, pequeno, para dizer o que aconteceu (erro da API ou do próprio app)
+  const tecnico = e?.status === 0 || e?.status === 503 ? ""
+    : e?.status ? `Erro ${e.status}: ${e.message}` : `${e?.name ?? "Erro"}: ${e?.message ?? e}`;
   view.innerHTML = `<main class="screen"><section class="card rise" role="alert">
       <h1 style="margin:0;font-size:22px;letter-spacing:-0.02em">Não deu para carregar</h1>
       <p class="muted" style="margin:0">${esc(msg)}</p>
+      ${tecnico ? `<p class="muted" style="margin:0;font-size:12px;overflow-wrap:anywhere">${esc(tecnico)}</p>` : ""}
       <button type="button" class="btn press" data-tentar>Tentar de novo</button>
       <a class="btn-link press" href="#/hoje" style="align-self:center">Ir para Hoje</a></section></main>`;
   view.querySelector("[data-tentar]").addEventListener("click", render);

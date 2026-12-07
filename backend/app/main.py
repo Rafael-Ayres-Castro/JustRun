@@ -35,12 +35,17 @@ def create_app() -> FastAPI:
     @app.exception_handler(ProgrammingError)
     async def banco_desatualizado(_req: Request, exc: ProgrammingError):
         logging.getLogger("justrun").error("Erro no banco: %s", exc.orig)
-        if getattr(exc.orig, "sqlstate", None) in ("42P01", "42703"):  # tabela / coluna inexistente
-            motivo = str(exc.orig).splitlines()[0]
+        estado = getattr(exc.orig, "sqlstate", None)
+        motivo = str(exc.orig).splitlines()[0] if str(exc.orig) else type(exc.orig).__name__
+        if estado in ("42P01", "42703"):  # tabela / coluna inexistente
             return JSONResponse(status_code=503, content={
                 "detail": f"O banco está sem a migration mais recente ({motivo}). Rode no SQL Editor do "
                           "Supabase o último arquivo de supabase/migrations."})
-        return JSONResponse(status_code=500, content={"detail": "Internal Server Error"})
+        if estado == "42501":  # tabela criada sem dar acesso ao papel authenticated
+            return JSONResponse(status_code=503, content={
+                "detail": f"O banco recusou o acesso ({motivo}). Crie as tabelas pelo SQL Editor do Supabase, "
+                          "com o arquivo da migration, para elas ganharem as permissões padrão."})
+        return JSONResponse(status_code=500, content={"detail": f"Erro no banco ({estado}): {motivo}"})
 
     app.include_router(system.router)
     app.include_router(runs.router)

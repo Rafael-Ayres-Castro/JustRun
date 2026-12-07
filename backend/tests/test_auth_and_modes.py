@@ -27,7 +27,7 @@ def test_local_dispensa_login(make_client):
 
 def test_local_cria_arquivo_sqlite_com_todas_as_tabelas(make_client, tmp_path):
     c = make_client()
-    assert c.get("/api/health").json() == {"ok": True, "db": "sqlite"}
+    assert c.get("/api/health").json() == {"ok": True, "db": "sqlite", "faltando": []}
     assert (tmp_path / "test.db").exists()
 
 

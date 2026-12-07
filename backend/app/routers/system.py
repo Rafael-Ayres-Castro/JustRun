@@ -5,6 +5,7 @@ from sqlalchemy.engine import Connection
 from app.auth import CurrentUser, get_current_user
 from app.config import Settings, get_settings
 from app.db.engine import get_engine
+from app.db.schema import metadata
 from app.deps import get_conn
 from app.repo import planos
 from app.repo import profiles as profiles_repo
@@ -15,9 +16,26 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health")
 def health():
+    """Saúde da API. No Postgres, diz também se falta no banco alguma tabela ou coluna que o
+    código usa (migration do Supabase não aplicada). Só nomes de tabelas e colunas, sem dados."""
     with get_engine().connect() as conn:
         conn.execute(sa.text("select 1"))
-    return {"ok": True, "db": get_engine().dialect.name}
+        faltando = _faltando_no_banco(conn) if conn.dialect.name == "postgresql" else []
+    return {"ok": not faltando, "db": get_engine().dialect.name, "faltando": faltando}
+
+
+def _faltando_no_banco(conn) -> list[str]:
+    rows = conn.execute(sa.text("select table_name, column_name from information_schema.columns "
+                                "where table_schema = 'public'")).all()
+    existe = {(t, c) for t, c in rows}
+    tabelas = {t for t, _ in existe}
+    out = []
+    for tabela in metadata.tables.values():
+        if tabela.name not in tabelas:
+            out.append(tabela.name)
+            continue
+        out += [f"{tabela.name}.{c.name}" for c in tabela.columns if (tabela.name, c.name) not in existe]
+    return out
 
 
 @router.get("/config", response_model=AppConfig)
