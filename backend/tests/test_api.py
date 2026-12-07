@@ -234,3 +234,22 @@ def test_repositorios_filtram_por_usuario(c):
         assert runs_repo.apagar(conn, b, run["id"]) is False
         assert notes_repo.apagar_tenis(conn, b, shoe["id"]) is False
         assert runs_repo.obter(conn, a, run["id"])["title"] is None
+
+
+def test_banco_sem_migration_diz_o_motivo(make_client):
+    """Deploy antes do SQL no Supabase: a tela recebe o motivo, não um 500 genérico."""
+    from sqlalchemy.exc import ProgrammingError
+
+    c = make_client()
+
+    class SemTabela(Exception):
+        sqlstate = "42P01"
+
+    def falha():
+        raise ProgrammingError("select", {}, SemTabela('relation "public.training_plans" does not exist'))
+
+    c.app.add_api_route("/api/_sem_migration", falha)
+    c.app.router.routes.insert(0, c.app.router.routes.pop())  # antes do frontend montado em "/"
+    r = c.get("/api/_sem_migration")
+    assert r.status_code == 503
+    assert "migration" in r.json()["detail"] and "training_plans" in r.json()["detail"]

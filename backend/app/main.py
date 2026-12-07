@@ -5,9 +5,13 @@ Rodar localmente (na raiz do repositório):
 e abrir http://127.0.0.1:8000
 """
 
-from fastapi import FastAPI, Response
+import logging
+
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import ProgrammingError
 
 from app import pwa
 from app.config import REPO_ROOT, get_settings
@@ -25,6 +29,18 @@ def create_app() -> FastAPI:
             allow_methods=["*"],
             allow_headers=["Authorization", "Content-Type", "X-Timezone"],
         )
+
+    # Postgres sem a migration mais recente (tabela ou coluna nova que não existe): o deploy
+    # chegou antes do SQL no Supabase. Responde 503 com o motivo, em vez de um 500 genérico.
+    @app.exception_handler(ProgrammingError)
+    async def banco_desatualizado(_req: Request, exc: ProgrammingError):
+        logging.getLogger("justrun").error("Erro no banco: %s", exc.orig)
+        if getattr(exc.orig, "sqlstate", None) in ("42P01", "42703"):  # tabela / coluna inexistente
+            motivo = str(exc.orig).splitlines()[0]
+            return JSONResponse(status_code=503, content={
+                "detail": f"O banco está sem a migration mais recente ({motivo}). Rode no SQL Editor do "
+                          "Supabase o último arquivo de supabase/migrations."})
+        return JSONResponse(status_code=500, content={"detail": "Internal Server Error"})
 
     app.include_router(system.router)
     app.include_router(runs.router)
