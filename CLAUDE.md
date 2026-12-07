@@ -303,6 +303,7 @@ Trabalhe por etapas. Ao fim de cada uma:
   - `dominio.js`: `ritmoTexto`, `temHora`, `COR_FASE`.
 - **Seed:** o plano da meia começa na semana atual, com 1:30:00 (as 8 semanas anteriores mantêm o padrão genérico).
 - **Testes:** 114 no total (`tests/test_prova.py` com 11).
+- **Diagnóstico:** `/api/health` (sem login) lista em `faltando` as tabelas e colunas do `schema.py` que não existem no Postgres. Erro de banco responde com o motivo: 503 para migration faltando (42P01/42703) ou acesso recusado (42501), 500 com o sqlstate nos outros casos. A tela de erro mostra o detalhe técnico em letra pequena.
 
 ### Próxima etapa
 
