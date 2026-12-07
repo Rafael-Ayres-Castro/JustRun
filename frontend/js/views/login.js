@@ -38,8 +38,6 @@ function mensagemDeErro(err) {
     return "Esse e-mail já tem conta. Entre com ele.";
   }
   if (m.includes("not confirmed")) return "Confirme seu e-mail pelo link que enviamos e depois entre.";
-  // O gatilho do banco que limita o app a uma conta chega assim pelo Supabase
-  if (m.includes("database error saving new user")) return "Este app não aceita novas contas.";
   if (m.includes("signups not allowed") || m.includes("signup is disabled")) {
     return "A criação de contas está desligada.";
   }
