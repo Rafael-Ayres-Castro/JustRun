@@ -80,7 +80,7 @@ Trabalhe por etapas. Ao fim de cada uma:
    - `runs`: `unique(user_id, garmin_activity_id)`; `run_type` em regenerativo, leve, longao, tempo, intervalado, prova; `source` em manual, gps, garmin.
    - Todas as consultas no backend filtram por `user_id` explicitamente, porque o SQLite não tem RLS.
 4. **Login:**
-   - Código OTP de 6 dígitos digitado no app, além do magic link. No iPhone, o PWA instalado tem armazenamento separado do Safari.
+   - E-mail e senha, com "Criar conta" na mesma tela (`views/login.js`), no layout do login do projeto FastRep do usuário. Substituiu o código OTP por e-mail a pedido dele. O projeto Supabase fica com *Confirm email* desligado, sem SMTP.
    - O supabase-js é carregado do CDN jsdelivr e só no modo supabase.
    - O backend valida o JWT por HS256 (`SUPABASE_JWT_SECRET`) ou, sem ele, por JWKS.
 5. **Garmin:**
@@ -115,7 +115,7 @@ Trabalhe por etapas. Ao fim de cada uma:
     - `app.js` (boot e roteador por hash: `#/hoje`, `#/treinos`, `#/corrida`, `#/evolucao`, `#/garmin`);
     - `api.js`, `auth.js`, `config.js` (`API_BASE`);
     - `icons.js`, `util.js` (`esc`, `dataLonga`, `saudacao`);
-    - `views/login.js` (e-mail e depois código);
+    - `views/login.js` (e-mail e senha);
     - `views/tabs.js` (as abas ainda são placeholders).
 - **Também entraram:** README com as instruções de execução, Supabase e deploy; `.env.example` completo.
 - **Supabase:** o projeto ainda NÃO foi criado. A migration só teve a sintaxe validada (pglast); o RLS nunca rodou num Postgres real.

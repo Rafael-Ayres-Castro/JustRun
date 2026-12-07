@@ -284,7 +284,89 @@ body[data-chrome="none"] .tabbar { display: none; }
 .auth h1 { margin: 0; font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; }
 .auth p { margin: 0; font-size: 15px; color: var(--text-2); }
 .auth form { display: flex; flex-direction: column; gap: 14px; }
-.auth .code-input { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; font-weight: 700; text-align: center; }
+
+/* Tela de entrada: ilustração no alto, sobre um azul claro pontilhado, e o formulário embaixo */
+.login { min-height: 100dvh; display: flex; flex-direction: column; }
+.login-hero {
+  position: relative; flex-shrink: 0; overflow: hidden;
+  height: clamp(220px, 36dvh, 330px);
+  padding: calc(var(--safe-top) + 14px) 20px 0;
+  background:
+    radial-gradient(120% 80% at 75% 35%, rgba(37, 99, 235, 0.18), transparent 62%),
+    linear-gradient(180deg, var(--primary-soft) 0%, var(--bg) 100%);
+}
+.login-hero::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(37, 99, 235, 0.2) 1.6px, transparent 1.8px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+.login-marca { position: relative; display: flex; align-items: center; gap: 10px; }
+.login-marca img { width: 38px; height: 38px; }
+.login-marca span { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--primary); }
+.login-arte {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+  width: min(74%, 290px); max-height: 64%; overflow: visible;
+  filter: drop-shadow(0 14px 18px rgba(37, 99, 235, 0.22));
+}
+.login-rastro, .login-rota { fill: none; stroke-linecap: round; }
+.login-rastro { stroke: #fff; stroke-width: 18; }
+.login-rota {
+  stroke: var(--primary); stroke-width: 7;
+  stroke-dasharray: 1; animation: login-rota 900ms var(--ease-in-out) backwards;
+}
+@keyframes login-rota { from { stroke-dashoffset: 1; } }
+.login-largada { fill: #fff; stroke: var(--primary); stroke-width: 6; }
+.login-pino { fill: var(--primary-strong); }
+
+.login-form {
+  flex: 1; width: 100%; max-width: 420px; margin: 0 auto;
+  padding: 18px 20px calc(var(--safe-bottom) + 20px);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.login-cab { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.login-cab h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
+.login-cab p { margin: 0; color: var(--text-2); font-size: 16px; }
+.login-campo { display: flex; flex-direction: column; gap: 8px; }
+.login-campo[hidden] { display: none; }
+.login-campo label { font-size: 15px; font-weight: 600; }
+.login-input {
+  height: 56px; padding: 0 6px 0 16px; border-radius: 16px;
+  border: 1px solid var(--field-border); background: var(--card);
+  display: flex; align-items: center; gap: 12px;
+}
+.login-input:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
+.login-input:has([aria-invalid="true"]) { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.login-input svg {
+  width: 20px; height: 20px; flex-shrink: 0; color: var(--text-2);
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.login-input input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none;
+  font-size: 16px; font-weight: 500;
+}
+.login-olho {
+  width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; background: none;
+  display: grid; place-items: center;
+}
+.login-olho .olho-fechado, .login-olho[aria-pressed="true"] .olho-aberto { display: none; }
+.login-olho[aria-pressed="true"] .olho-fechado { display: block; }
+.login-aviso { margin: -4px 0 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--danger-text); }
+.login-aviso.ok { color: var(--success-text); }
+.login-form .btn { flex-shrink: 0; height: 56px; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28); }
+.login-troca { margin: auto 0 0; padding-top: 8px; text-align: center; font-size: 15px; color: var(--text-2); }
+.login-troca button {
+  min-height: 44px; padding: 0 6px; border: 0; background: none; font-weight: 700; color: var(--text);
+}
+
+@media (max-height: 700px) {
+  .login-hero { height: 180px; }
+  .login-form { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-rota { animation: none; }
+}
 
 /* ---------------------------------------------------------------- estados */
 

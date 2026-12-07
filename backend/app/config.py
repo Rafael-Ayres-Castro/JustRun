@@ -17,7 +17,7 @@ LOCAL_USER_ID = "00000000-0000-4000-8000-000000000001"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
 
-    # local: SQLite em arquivo, sem login. supabase: Postgres do Supabase + login por magic link.
+    # local: SQLite em arquivo, sem login. supabase: Postgres do Supabase + login por e-mail e senha.
     justrun_mode: Literal["local", "supabase"] = "local"
     database_url: str = ""
 

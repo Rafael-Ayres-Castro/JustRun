@@ -17,7 +17,7 @@ App pessoal de corrida para iPhone: um PWA instalado na tela inicial, com treino
 | --- | --- | --- |
 | Para quê | Testes e desenvolvimento no terminal | Uso online, no iPhone |
 | Banco | SQLite em `backend/data/justrun.db` | Postgres do Supabase |
-| Login | Nenhum: um usuário fixo | Código por e-mail (Supabase Auth) |
+| Login | Nenhum: um usuário fixo | E-mail e senha (Supabase Auth) |
 | Tabelas | Criadas sozinhas na primeira execução | Criadas pelas migrations |
 
 As tabelas são as mesmas nos dois modos. A migration em `supabase/migrations/` é a fonte de verdade. `backend/app/db/schema.py` espelha a migration, e o teste `test_schema_parity.py` falha se os dois divergirem.
@@ -109,8 +109,9 @@ A Personal API não tem previsão de prova nem status de treino; a previsão con
    npx supabase link --project-ref SEU-PROJETO
    npx supabase db push
    ```
-3. Em **Authentication > Emails**, inclua o código `{{ .Token }}` nos templates *Magic Link* e *Confirm signup*. O primeiro login usa o segundo.
-   No iPhone, o app instalado guarda a sessão separada do Safari, e o link do e-mail abre no Safari. Por isso o login é feito digitando o código no app.
+3. Em **Authentication > Sign In / Providers > Email**, desligue *Confirm email*. A conta criada no app entra na hora, e não é preciso configurar envio de e-mail.
+   Sem e-mail, não há "esqueci a senha". Para trocar a senha, rode no *SQL Editor*:
+   `update auth.users set encrypted_password = extensions.crypt('NOVA-SENHA', extensions.gen_salt('bf')) where email = 'SEU-EMAIL';`
 4. Em **Authentication > URL Configuration**, coloque a URL do frontend em *Site URL* e em *Redirect URLs*.
 5. No `.env`, preencha:
    - `JUSTRUN_MODE=supabase`;
@@ -157,7 +158,7 @@ A API também serve o frontend. Fica tudo na mesma origem, sem CORS e sem mexer 
    - `SUPABASE_URL` e `SUPABASE_ANON_KEY`;
    - `TOKEN_ENCRYPTION_KEY`.
 3. Depois do primeiro deploy, copie a URL do serviço (`https://justrun-xxxx.onrender.com`). No Supabase, em **Authentication > URL Configuration**, use essa URL em *Site URL* e em *Redirect URLs*.
-4. Abra a URL no Safari do iPhone, entre com o código do e-mail e adicione à Tela de Início. No app instalado, entre de novo: ele guarda a sessão separada do Safari.
+4. Abra a URL no Safari do iPhone, crie sua conta e adicione à Tela de Início. No app instalado, entre de novo: ele guarda a sessão separada do Safari.
 
 No plano gratuito, o serviço dorme depois de 15 minutos sem uso e leva perto de um minuto para acordar. Enquanto isso, o app abre do cache e mostra os dados da última vez; quando a API responde, a faixa oferece "Atualizar".
 
