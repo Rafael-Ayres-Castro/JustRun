@@ -41,3 +41,18 @@ def test_toda_tabela_tem_rls():
     for nome in metadata.tables:
         assert f"alter table public.{nome} enable row level security" in sql, nome
         assert re.search(rf"create policy .*? on public\.{nome}\b", sql), nome
+
+
+def test_toda_tabela_da_acesso_ao_authenticated():
+    """O backend usa `set local role authenticated`: sem GRANT, a tabela dá "permission denied"
+    num projeto Supabase que não expõe tabelas novas sozinho. Toda tabela precisa de um GRANT
+    explícito, ou vir antes de uma migration com `on all tables in schema public`."""
+    criadas: set[str] = set()
+    com_acesso: set[str] = set()
+    for p in sorted(MIGRATIONS.glob("*.sql")):
+        sql = re.sub(r"--[^\n]*", "", p.read_text(encoding="utf-8")).lower()
+        criadas |= set(re.findall(r"create table (?:public\.)?(\w+)", sql))
+        com_acesso |= set(re.findall(r"grant [^;]*? on (?:table )?(?:public\.)?(\w+) to [^;]*authenticated", sql))
+        if re.search(r"grant [^;]*on all tables in schema public to [^;]*authenticated", sql):
+            com_acesso |= criadas
+    assert criadas - com_acesso == set()

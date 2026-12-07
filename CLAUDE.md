@@ -79,6 +79,7 @@ Trabalhe por etapas. Ao fim de cada uma:
    - O km acumulado do tênis não é coluna: é `initial_km` + soma das corridas anotadas com ele.
    - `runs`: `unique(user_id, garmin_activity_id)`; `run_type` em regenerativo, leve, longao, tempo, intervalado, prova; `source` em manual, gps, garmin.
    - Todas as consultas no backend filtram por `user_id` explicitamente, porque o SQLite não tem RLS.
+   - **GRANT explícito:** o projeto Supabase do usuário não expõe tabelas novas sozinho (`training_plans` deu "permission denied"). A migration `20261210000000_permissoes.sql` dá acesso a todas as tabelas; tabela nova precisa de `grant select, insert, update, delete on public.X to authenticated` na própria migration (o `test_schema_parity.py` cobra).
 4. **Login:**
    - E-mail e senha, com "Criar conta" na mesma tela (`views/login.js`), no layout do login do projeto FastRep do usuário. Substituiu o código OTP por e-mail a pedido dele. O projeto Supabase fica com *Confirm email* desligado, sem SMTP.
    - O supabase-js é carregado do CDN jsdelivr e só no modo supabase.
@@ -303,7 +304,7 @@ Trabalhe por etapas. Ao fim de cada uma:
   - `dominio.js`: `ritmoTexto`, `temHora`, `COR_FASE`.
 - **Seed:** o plano da meia começa na semana atual, com 1:30:00 (as 8 semanas anteriores mantêm o padrão genérico).
 - **Testes:** 114 no total (`tests/test_prova.py` com 11).
-- **Diagnóstico:** `/api/health` (sem login) lista em `faltando` as tabelas e colunas do `schema.py` que não existem no Postgres. Erro de banco responde com o motivo: 503 para migration faltando (42P01/42703) ou acesso recusado (42501), 500 com o sqlstate nos outros casos. A tela de erro mostra o detalhe técnico em letra pequena.
+- **Diagnóstico:** `/api/health` (sem login) lista em `faltando` as tabelas e colunas do `schema.py` que não existem no Postgres. Erro de banco responde com o motivo: 503 para migration faltando (42P01/42703) ou acesso recusado (42501, aponta para a migration de permissões), 500 com o sqlstate nos outros casos. A tela de erro mostra o detalhe técnico em letra pequena.
 
 ### Próxima etapa
 

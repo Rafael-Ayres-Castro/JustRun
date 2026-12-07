@@ -43,8 +43,8 @@ def create_app() -> FastAPI:
                           "Supabase o último arquivo de supabase/migrations."})
         if estado == "42501":  # tabela criada sem dar acesso ao papel authenticated
             return JSONResponse(status_code=503, content={
-                "detail": f"O banco recusou o acesso ({motivo}). Crie as tabelas pelo SQL Editor do Supabase, "
-                          "com o arquivo da migration, para elas ganharem as permissões padrão."})
+                "detail": f"O banco recusou o acesso ({motivo}). Rode no SQL Editor do Supabase o arquivo "
+                          "supabase/migrations/20261210000000_permissoes.sql."})
         return JSONResponse(status_code=500, content={"detail": f"Erro no banco ({estado}): {motivo}"})
 
     app.include_router(system.router)

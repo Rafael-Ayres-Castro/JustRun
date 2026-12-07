@@ -110,6 +110,7 @@ A Personal API não tem previsão de prova nem status de treino; a previsão con
    npx supabase link --project-ref SEU-PROJETO
    npx supabase db push
    ```
+   Sem a CLI, rode cada arquivo de `supabase/migrations/`, em ordem, no *SQL Editor*. As migrations dão acesso às tabelas ao papel `authenticated` com GRANT explícito (`20261210000000_permissoes.sql`), porque o projeto pode estar configurado para não expor tabelas novas sozinho.
 3. Em **Authentication > Sign In / Providers > Email**, desligue *Confirm email*. A conta criada no app entra na hora, e não é preciso configurar envio de e-mail.
    Sem e-mail, não há "esqueci a senha". Para trocar a senha, rode no *SQL Editor*:
    `update auth.users set encrypted_password = extensions.crypt('NOVA-SENHA', extensions.gen_salt('bf')) where email = 'SEU-EMAIL';`
