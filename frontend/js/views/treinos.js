@@ -28,7 +28,10 @@ export async function treinos(root, { signal }) {
     <main class="screen">
       <header class="screen-header rise" style="--i:0;align-items:center">
         <h1 class="screen-title">Treinos</h1>
-        <a href="#/anotar/novo" class="round-btn press" aria-label="Adicionar treino manual">${icons.plus({ size: 22 })}</a>
+        <div class="row" style="gap:8px">
+          <a href="#/plano" class="pill press" style="height:44px">${icons.calendar({ size: 18 })}Plano</a>
+          <a href="#/anotar/novo" class="round-btn press" aria-label="Adicionar treino manual">${icons.plus({ size: 22 })}</a>
+        </div>
       </header>
       <div class="rise" style="--i:1">${segmentado({ rotulo: "Filtrar por tipo", opcoes: FILTROS, atual: estado.filtro })}</div>
       <div class="stack" style="gap:14px" data-corpo></div>

@@ -199,3 +199,4 @@ A `GARMIN_API_KEY` não vale no modo supabase: cada pessoa cola a própria chave
 - [x] Etapa 4: importação FIT, GPX e TCX e sincronização com o Garmin
 - [x] Etapa 5: PWA offline (manifest, ícones, service worker e deploy)
 - [x] Etapa 6: amigos (feed, curtidas, comentários, seguir), perfil com conquistas, avisos de voz e imagem para compartilhar
+- [x] Etapa 7: plano de treinos semanal, treino do dia, metas de evolução e gráficos de distância e ritmo

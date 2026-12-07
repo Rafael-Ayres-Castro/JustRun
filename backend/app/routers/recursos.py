@@ -1,6 +1,7 @@
 """Perfil, tênis, metas e treinos planejados. O Garmin fica em routers/garmin.py."""
 
 import uuid
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.engine import Connection
@@ -13,7 +14,10 @@ from app.repo import notes as notes_repo
 from app.repo import planos
 from app.repo import profiles as profiles_repo
 from app.repo import social as social_repo
-from app.schemas import GoalIn, GoalPatch, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn, ShoePatch
+from app.calc import agregados as ag
+from app.deps import get_tz
+from app.schemas import (CopiarSemanaIn, GoalIn, GoalPatch, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn,
+                         ShoePatch)
 
 router = APIRouter(prefix="/api")
 
@@ -76,13 +80,23 @@ def listar_metas(user: CurrentUser = Depends(get_current_user), conn: Connection
 
 @router.post("/goals", status_code=201, tags=["metas"])
 def criar_meta(dados: GoalIn, user: CurrentUser = Depends(get_current_user), conn: Connection = Depends(get_conn, scope="function")):
+    if dados.active:
+        planos.desativar_metas(conn, user.id, dados.kind)
     return c.inserir(conn, goals, user.id, dados.model_dump())
 
 
 @router.patch("/goals/{goal_id}", tags=["metas"])
 def atualizar_meta(goal_id: str, dados: GoalPatch, user: CurrentUser = Depends(get_current_user),
                    conn: Connection = Depends(get_conn, scope="function")):
-    return _ou_404(c.atualizar(conn, goals, user.id, _id(goal_id, "Meta"), dados.model_dump(exclude_unset=True)), "Meta")
+    gid = _id(goal_id, "Meta")
+    atual = _ou_404(c.obter(conn, goals, user.id, gid), "Meta")
+    campos = dados.model_dump(exclude_unset=True)
+    alvo = {"race_distance_m", "target_time_s", "weekly_km", "target_pace_s"}
+    if alvo & campos.keys():
+        campos["achieved_at"] = None  # alvo novo: vale de novo até ser batido
+    if campos.get("active"):
+        planos.desativar_metas(conn, user.id, atual["kind"], exceto=gid)
+    return c.atualizar(conn, goals, user.id, gid, campos)
 
 
 @router.delete("/goals/{goal_id}", status_code=204, tags=["metas"])
@@ -102,6 +116,17 @@ def listar_planejados(pendentes: bool = False, user: CurrentUser = Depends(get_c
 def criar_planejado(dados: PlannedIn, user: CurrentUser = Depends(get_current_user),
                     conn: Connection = Depends(get_conn, scope="function")):
     return c.inserir(conn, planned_workouts, user.id, dados.model_dump())
+
+
+@router.post("/planned/copiar", tags=["planejados"])
+def copiar_semana(dados: CopiarSemanaIn, user: CurrentUser = Depends(get_current_user),
+                  conn: Connection = Depends(get_conn, scope="function"), tz: ZoneInfo = Depends(get_tz)):
+    de = ag.inicio_semana(dados.de)
+    para = sorted({ag.inicio_semana(d) for d in dados.para} - {de})
+    if not para:
+        raise HTTPException(422, "Escolha uma semana diferente da de origem")
+    n = planos.copiar_semana(conn, user.id, ag.meia_noite(de, tz), [ag.meia_noite(p, tz) for p in para], tz)
+    return {"criados": n}
 
 
 @router.patch("/planned/{planned_id}", tags=["planejados"])

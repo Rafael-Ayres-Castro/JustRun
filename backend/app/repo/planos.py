@@ -1,7 +1,7 @@
 """Metas, treinos planejados, métricas de saúde e conexão com o Garmin."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
@@ -21,6 +21,19 @@ def meta_ativa(conn: Connection, user_id: uuid.UUID, kind: str) -> dict | None:
     q = (sa.select(goals).where(goals.c.user_id == user_id, goals.c.kind == kind, goals.c.active.is_(True))
          .order_by(goals.c.created_at.desc()).limit(1))
     return c.linha(conn.execute(q).first())
+
+
+def desativar_metas(conn: Connection, user_id: uuid.UUID, kind: str, exceto: uuid.UUID | None = None) -> None:
+    """Só uma meta ativa por tipo: a nova substitui a anterior, que vai para o histórico."""
+    q = sa.update(goals).where(goals.c.user_id == user_id, goals.c.kind == kind, goals.c.active.is_(True))
+    if exceto is not None:
+        q = q.where(goals.c.id != exceto)
+    conn.execute(q.values(active=False))
+
+
+def marcar_meta_batida(conn: Connection, user_id: uuid.UUID, goal_id: uuid.UUID) -> None:
+    conn.execute(sa.update(goals).where(goals.c.user_id == user_id, goals.c.id == goal_id,
+                                        goals.c.achieved_at.is_(None)).values(achieved_at=c.agora()))
 
 
 # ---------------------------------------------------------------- planejados
@@ -51,6 +64,26 @@ def vincular_corrida(conn: Connection, user_id: uuid.UUID, run: dict, desde: dat
     if p is None:
         return None
     return c.atualizar(conn, planned_workouts, user_id, p["id"], {"completed_run_id": run["id"]})
+
+
+def copiar_semana(conn: Connection, user_id: uuid.UUID, de: datetime, para: list[datetime], tz) -> int:
+    """Copia os planejados da semana que começa em `de` para as semanas de `para` (mesmo dia da
+    semana e horário local). Dia que já tem planejado fica como está. Devolve quantos criou."""
+    origem = listar_planejados(conn, user_id, desde=de, ate=de + timedelta(days=7))
+    n = 0
+    for alvo in para:
+        existentes = {p["scheduled_for"].astimezone(tz).date()
+                      for p in listar_planejados(conn, user_id, desde=alvo, ate=alvo + timedelta(days=7))}
+        for p in origem:
+            # aritmética no horário local: 06:00 continua 06:00 mesmo se o fuso mudar no meio
+            quando = p["scheduled_for"].astimezone(tz) + (alvo.date() - de.date())
+            if quando.date() in existentes:
+                continue
+            campos = {k: p[k] for k in ("run_type", "title", "target_distance_m", "target_pace_min_s",
+                                        "target_pace_max_s", "location", "notes")}
+            c.inserir(conn, planned_workouts, user_id, campos | {"scheduled_for": quando})
+            n += 1
+    return n
 
 
 # ---------------------------------------------------------------- saúde

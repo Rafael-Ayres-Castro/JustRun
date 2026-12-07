@@ -261,9 +261,30 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Seed:** `app/seed_social.py` cria 6 pessoas fictícias (amigos, um pedido pendente e uma sugestão), cerca de 77 corridas delas, curtidas e comentários. Meu handle é `corredor`.
 - **Testes:** 92 no total (`tests/test_social.py` com 10).
 
+### Etapa 7: CONCLUÍDA
+
+- **Migration** `20261208000000_plano_metas.sql`, espelhada no `schema.py`: `goals.kind` ganhou `pace` (ritmo médio, em `target_pace_s`) e `long_run` (distância numa corrida, em `race_distance_m`); `goals.achieved_at` guarda quando a meta foi batida.
+  - No SQLite, `_completar_sqlite` refaz a tabela quando um CHECK do `schema.py` não aparece no CREATE guardado (`_checks_mudaram`/`_refazer_tabela`, com `legacy_alter_table`).
+- **Plano** (`#/plano`, tela empilhada; entra pela Hoje, pelo botão "Plano" de Treinos e pelo `+`):
+  - `telas.plano(semana)`: 7 dias, cada planejado com status `feito`, `perdido`, `hoje` ou `futuro`. `casar_planejados` usa o `completed_run_id` ou, sem vínculo, uma corrida do mesmo dia (de preferência do mesmo tipo). Corrida sem plano aparece como "fora do plano". `comparar_plano`: fração da distância e ritmo `no_alvo`/`rapido`/`lento` (±3 s da faixa).
+  - Folha de criar/editar (dia, tipo, distância, horário, faixa de ritmo, nome, local, observações). O ritmo vem de `ritmos_sugeridos` (mediana de 90 dias por tipo, ±10 s) até a pessoa mexer; nome em branco vira "Longão 16 km".
+  - `POST /api/planned/copiar {de, para[]}`: copia a semana no mesmo dia e horário local; dia que já tem treino fica como está. Usado por "Copiar a semana anterior" e "Repetir nas próximas" (1 a 4 semanas).
+  - A semana vista fica ao abrir um treino e voltar; entrando de outro lugar, volta à atual. A troca de semana entra pelo lado de onde veio (translateX 24px, 240 ms).
+- **Hoje:** `treino_do_dia` (`hoje`, `feito` com a comparação, ou `descanso`, mais o `proximo`) no lugar do card "Próximo". Sem plano, um card chama para planejar. O botão de enviar ao relógio saiu desse card.
+- **Metas** (`#/metas`): uma ativa por tipo (criar ou reativar desativa a outra do mesmo tipo); mudar o alvo limpa `achieved_at`.
+  - `calc/metas.py`: volume = média das 4 semanas completas; ritmo = 28 dias sem intervalados; longão = maior corrida em 28 dias. "Inicial" é o mesmo cálculo na data de criação. Previsão por regressão nas 8 últimas semanas completas (até 52 semanas); status `batida`, `no_caminho`, `atencao`, `sem_dados`. A de prova continua pela previsão (Garmin ou Riegel), com a projeção mensal.
+  - Cartões com valor atual, alvo, progresso, mini gráfico com a linha do alvo e "desde que você criou a meta". Anteriores podem ser reativadas ou apagadas.
+- **Evolução:** cards novos de metas (resumo), **balanço** (`calc/balanco.py`: até 3 "evoluiu" e 3 "para melhorar", comparando as últimas 4 semanas com as 4 anteriores: volume, pico de volume, ritmo dos fáceis com FC, ritmo dos tempos, leves rápidos demais, longão, variedade, constância, plano e meta semanal), **Distância e ritmo** (segmentado Distância/Ritmo/Juntos; em 3M, linha da meta semanal), **Plano × realizado** (8 semanas), **Ritmo por tipo** e **Cada corrida** (dispersão distância × ritmo, com a seta da média de antes para a das últimas 4 semanas). Os antigos cards de volume e ritmo saíram.
+  - Nos gráficos, ritmo mais rápido fica em cima.
+  - `js/graficos.js`: escalas, caminhos com lacunas e `ligarLeitura`: arrastar o dedo (ou as setas, com foco) mostra os números do ponto no cabeçalho, sem animação; ao soltar, volta ao resumo. `touch-action: pan-y` deixa a página rolar na vertical.
+  - Trocar modo ou período usa o esmaecer com desfoque (`.swap`), sem repetir a entrada das barras.
+- **Seed:** plano de ter/qui/sáb alternado/dom das 8 semanas passadas até a próxima (com treinos perdidos), metas de ritmo e de longão e uma meta antiga batida.
+- **CSS:** `css/plano.css`. SVG não respeita o atributo `hidden` no Chromium: há `svg [hidden] { display: none }`.
+- **Testes:** 103 no total (`tests/test_plano.py` com 11).
+
 ### Próxima etapa
 
-- Nenhuma definida. Ficaram para depois: grupos e desafios entre amigos, telas para planejar treinos, enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
+- Nenhuma definida. Ficaram para depois: grupos e desafios entre amigos, enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).
 
 ## Cuidados no ambiente
 

@@ -12,10 +12,12 @@ import { corrida } from "./views/corrida.js";
 import { evolucao } from "./views/evolucao.js";
 import { garmin } from "./views/garmin.js";
 import { hoje } from "./views/hoje.js";
+import { metas } from "./views/metas.js";
 import { renderLogin } from "./views/login.js";
 import { notificacoes } from "./views/notificacoes.js";
 import { perfil } from "./views/perfil.js";
 import { pessoa } from "./views/pessoa.js";
+import { plano } from "./views/plano.js";
 import { treino } from "./views/treino.js";
 import { treinos } from "./views/treinos.js";
 
@@ -32,6 +34,8 @@ const ROUTES = {
   evolucao: { view: evolucao, aba: "evolucao", tabs: true },
   amigos: { view: amigos, aba: "amigos", tabs: true },
   garmin: { view: garmin, tabs: false },
+  plano: { view: plano, tabs: false },
+  metas: { view: metas, tabs: false },
   perfil: { view: perfil, tabs: false },
   pessoa: { view: pessoa, tabs: false }, // #/pessoa/:handle
   atividade: { view: atividade, tabs: false }, // #/atividade/:id (treino de outra pessoa)

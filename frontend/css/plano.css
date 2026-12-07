@@ -1,0 +1,208 @@
+/* Etapa 7: plano de treinos, treino do dia, metas e os gráficos novos da Evolução */
+
+/* ---------------------------------------------------------------- folhas longas (formulários) */
+
+/* Formulário maior que a tela: a folha rola por dentro, sem arrastar a página de trás */
+.sheet:has(.folha-alta) {
+  max-height: calc(100dvh - var(--safe-top) - 16px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.pl-campo { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pl-campo legend { padding: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.sheet-form [hidden] { display: none !important; }
+.sheet-form .field input[type="time"], .sheet-form .field input[type="date"] { min-height: 48px; }
+.sheet-form .btn-ghost-danger { width: 100%; }
+.sheet-form .btn-outline { height: 48px; border-radius: 16px; font-size: 15px; }
+.sheet .seg { width: 100%; }
+
+/* ---------------------------------------------------------------- plano */
+
+.semana-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; }
+.semana-nav .sq-btn { width: 44px; height: 44px; }
+.semana-tit { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+
+.pl-segs { display: flex; gap: 4px; height: 6px; }
+.pl-seg { border-radius: 3px; background: var(--border); }
+.pl-seg[data-status="feito"] { background: var(--primary); }
+.pl-seg[data-status="perdido"] { background: #F7B4B4; }
+.pl-seg[data-status="hoje"] { background: #93B4F5; }
+
+.pl-lista { list-style: none; margin: 0; padding: 0; }
+.pl-dia {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; align-items: start; gap: 8px;
+  padding: 12px 0; border-bottom: 1px solid var(--divider);
+}
+.pl-dia:last-child { border-bottom: 0; }
+.pl-data { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 6px; }
+.pl-data span { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.pl-data b {
+  width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700;
+}
+.pl-data.passado b { color: var(--text-2); font-weight: 600; }
+.pl-dia[data-hoje] .pl-data span { color: var(--primary); }
+.pl-dia[data-hoje] .pl-data b { background: var(--primary); color: #fff; }
+
+.pl-itens { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pl-descanso { display: flex; align-items: center; min-height: 44px; font-size: 14px; color: #A9B2C3; }
+
+.pl-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px;
+  padding: 10px 12px 10px 10px; border: 0; border-radius: 14px;
+  background: var(--field); color: inherit; text-align: left;
+}
+.pl-item > svg:last-child { color: #A9B2C3; flex-shrink: 0; }
+.pl-item[data-status="hoje"] { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px #93B4F5; }
+.pl-item[data-status="perdido"] .pl-tit { color: var(--text-2); }
+.pl-item[data-status="extra"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border); }
+/* O treino salvo agora entra no lugar dele: some a dúvida de "onde foi parar" */
+.pl-item[data-novo] { animation: plNovo 320ms var(--ease-out); }
+@keyframes plNovo { from { opacity: 0; transform: translateY(6px); } }
+
+.pl-cor { width: 4px; align-self: stretch; border-radius: 2px; background: var(--c); flex-shrink: 0; }
+.pl-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pl-tit { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-sub, .pl-real { font-size: 12px; color: var(--text-2); }
+.pl-real { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pl-cmp { margin-left: 2px; padding: 1px 6px; border-radius: 6px; background: var(--chip); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.pl-cmp[data-c="ok"] { background: #DCFCE7; color: var(--success-text); }
+.pl-cmp[data-c="rapido"] { background: #FEF3C7; color: #92400E; }
+.pl-cmp[data-c="lento"] { background: #FEF3C7; color: #92400E; }
+.pl-ok {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; background: #DCFCE7; color: var(--success-text);
+}
+.pl-tag { flex-shrink: 0; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.pl-tag.perdido { background: #FDECEC; color: var(--danger-text); }
+.pl-tag.hoje { background: var(--primary); color: #fff; }
+
+.pl-add {
+  width: 44px; height: 44px; border: 0; border-radius: 14px; background: transparent; color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-add:hover { background: var(--primary-soft); }
+}
+
+/* ---------------------------------------------------------------- Hoje: treino do dia */
+
+.td { position: relative; overflow: hidden; }
+.td::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 3px 3px 0; background: var(--c); }
+.td .btn-md { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.td .btn-outline { height: 46px; }
+.td-notas { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--field); font-size: 14px; line-height: 1.45; color: #3A4354; white-space: pre-line; }
+.td-ok {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; background: #DCFCE7; color: var(--success-text);
+}
+
+/* ---------------------------------------------------------------- metas */
+
+.meta-card { width: 100%; border: 1px solid var(--border); text-align: left; color: inherit; font: inherit; }
+.meta-card .progress { display: block; }
+.meta-tit { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.meta-frase { font-size: 13px; font-weight: 600; color: var(--primary-strong); }
+.meta-frase[data-tom="ok"] { color: var(--success-text); }
+.meta-frase[data-tom="alerta"] { color: #B45309; }
+.meta-dica { margin: -4px 0 0 !important; font-size: 13px !important; }
+.meta-dica:empty { display: none; }
+.meta-ic {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; background: var(--chip); color: var(--text-2);
+}
+.lista-link > .meta-ic:first-child { color: var(--text-2); }
+.meta-ic.ok { background: #DCFCE7; color: var(--success-text) !important; }
+
+.meta-linha {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px 0;
+  border-top: 1px solid var(--divider); color: inherit;
+}
+.progress.fino { display: block; height: 6px; border-radius: 3px; }
+.progress.fino .fill { border-radius: 3px; }
+
+/* ---------------------------------------------------------------- balanço */
+
+.bal-h { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--text-2); text-transform: none; }
+.bal-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.bal-lista li { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 1.4; }
+.bal-lista b { font-size: 15px; }
+.bal-ic {
+  width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.bal-ic[data-tom="ok"] { background: #DCFCE7; color: var(--success-text); }
+.bal-ic[data-tom="alerta"] { background: #FEF3C7; color: #B45309; }
+.bal-vazio { margin: 0; font-size: 13px; }
+
+/* ---------------------------------------------------------------- gráficos */
+
+/* touch-action: o dedo na horizontal lê o gráfico; na vertical, a página rola */
+.g-wrap { display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; border-radius: 12px; outline-offset: 4px; }
+.g-wrap .chart { -webkit-user-select: none; user-select: none; }
+.g-grade { stroke: #EDF1F8; stroke-width: 1; fill: none; }
+.g-eixo { font-size: 10px; font-weight: 600; fill: #8D98AD; }
+
+.g-bar { transform-box: fill-box; transform-origin: bottom; animation: barIn 600ms var(--ease-out) backwards; }
+.sem-entrada .g-bar { animation: none; }
+/* barra lida pelo dedo: as outras recuam (troca instantânea, sem transição) */
+.g-wrap:has(.g-bar[data-sel]) .g-bar:not([data-sel]) { opacity: 0.45; }
+
+.g-valor { font-size: 28px; font-weight: 700; line-height: 1.05; white-space: nowrap; }
+.g-valor small { font-size: 15px; font-weight: 600; color: var(--text-2); letter-spacing: 0; }
+.g-sep { color: #C4CDDC; font-weight: 400; }
+.g-lado { flex-shrink: 0; max-width: 46%; font-size: 13px; text-align: right; line-height: 1.35; }
+.g-lado b { color: var(--text); }
+.g-bom { color: var(--success-text); font-weight: 600; }
+.g-ruim { color: var(--danger-text); font-weight: 600; }
+
+.g-legendas { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.g-leg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.g-leg i { display: inline-block; flex-shrink: 0; }
+.lg-barra { width: 10px; height: 10px; border-radius: 3px; background: #D3E1FC; }
+.lg-barra.forte { background: var(--primary); }
+.lg-linha { width: 14px; height: 3px; border-radius: 2px; background: var(--primary); }
+.lg-plan { width: 10px; height: 10px; border-radius: 3px; border: 2px dashed #93B4F5; box-sizing: border-box; }
+.lg-ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); }
+.lg-ponto.claro { background: #BFD3FB; }
+.lg-seta { width: 14px; height: 2px; background: var(--text); position: relative; }
+.lg-seta::after { content: ""; position: absolute; right: -2px; top: -3px; border: 4px solid transparent; border-left-color: var(--text); border-right: 0; }
+
+.seg-cheio { width: 100%; }
+
+.tipo-lista { list-style: none; margin: 0; padding: 0; }
+.tipo-row {
+  display: grid; grid-template-columns: 4px minmax(0, 1fr) 76px auto; align-items: center; gap: 12px;
+  min-height: 52px; padding: 8px 0; border-top: 1px solid var(--divider); font-size: 15px;
+}
+.tipo-row:first-child { border-top: 0; }
+.tipo-row .pl-cor { height: 28px; align-self: center; }
+
+/* ---------------------------------------------------------------- acessibilidade */
+
+@media (prefers-reduced-motion: reduce) {
+  .g-bar { animation: fadeIn 200ms ease backwards; }
+  .pl-item[data-novo] { animation: fadeIn 200ms ease; }
+}
+
+@media (prefers-contrast: more) {
+  .pl-item { box-shadow: inset 0 0 0 1px #8D98AD; }
+  .pl-seg:not([data-status]) , .pl-seg[data-status="futuro"] { background: #C4CDDC; }
+  .g-grade { stroke: #C4CDDC; }
+  .g-eixo, .pl-descanso { fill: #5B6475; color: #5B6475; }
+  .meta-frase[data-tom="alerta"] { color: #92400E; }
+}
+
+/* Dia sem botão "+": os treinos ocupam também a coluna dele */
+.pl-dia > .pl-itens:last-child { grid-column: 2 / 4; }
+.pl-cmp { white-space: nowrap; display: inline-block; }
+.lista-link > .meta-ic:first-child { flex: none; }
+
+/* Cabeçalho que vira leitura: se o valor e o texto do lado não couberem juntos, o texto desce */
+.g-leitura { flex-wrap: wrap; align-items: flex-end; row-gap: 4px; min-height: 56px; }
+.g-leitura .g-lado { margin-left: auto; }
+/* O atributo hidden não esconde elementos SVG em todo navegador */
+svg [hidden] { display: none; }
+/* Rótulo de eixo legível por cima das barras */
+.g-eixo { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.g-leitura { column-gap: 12px; }
+.g-rot { flex: 0 0 100%; }

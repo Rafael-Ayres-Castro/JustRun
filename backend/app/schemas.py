@@ -154,12 +154,18 @@ class ShoePatch(_Entrada):
     retired: bool | None = None
 
 
+GoalKind = Literal["race_time", "weekly_distance", "pace", "long_run"]
+
+
 class GoalIn(_Entrada):
-    kind: Literal["race_time", "weekly_distance"]
+    """race_time: distância + tempo; weekly_distance: km/semana; pace: ritmo médio (s/km);
+    long_run: distância numa corrida só (em race_distance_m)."""
+    kind: GoalKind
     title: str | None = Field(None, max_length=120)
     race_distance_m: float | None = Field(None, gt=0, le=300_000)
     target_time_s: int | None = Field(None, gt=0)
     weekly_km: float | None = Field(None, gt=0, le=500)
+    target_pace_s: float | None = Field(None, ge=120, le=900)
     target_date: date | None = None
     active: bool = True
 
@@ -169,6 +175,10 @@ class GoalIn(_Entrada):
             raise ValueError("meta de prova precisa de distância e tempo")
         if self.kind == "weekly_distance" and not self.weekly_km:
             raise ValueError("meta semanal precisa de km")
+        if self.kind == "pace" and not self.target_pace_s:
+            raise ValueError("meta de ritmo precisa do ritmo alvo")
+        if self.kind == "long_run" and not self.race_distance_m:
+            raise ValueError("meta de longão precisa da distância")
         return self
 
 
@@ -177,6 +187,7 @@ class GoalPatch(_Entrada):
     race_distance_m: float | None = Field(None, gt=0, le=300_000)
     target_time_s: int | None = Field(None, gt=0)
     weekly_km: float | None = Field(None, gt=0, le=500)
+    target_pace_s: float | None = Field(None, ge=120, le=900)
     target_date: date | None = None
     active: bool | None = None
 
@@ -208,6 +219,20 @@ class PlannedPatch(_Entrada):
     target_pace_max_s: float | None = Field(None, gt=0)
     location: str | None = Field(None, max_length=120)
     notes: str | None = Field(None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _faixa(self):
+        a, b = self.target_pace_min_s, self.target_pace_max_s
+        if a and b and a > b:
+            raise ValueError("o ritmo mínimo deve ser menor que o máximo")
+        return self
+
+
+class CopiarSemanaIn(_Entrada):
+    """Copia os treinos da semana `de` (segunda-feira) para cada semana de `para`, no mesmo
+    dia da semana e horário. Dias que já têm treino planejado ficam como estão."""
+    de: date
+    para: list[date] = Field(min_length=1, max_length=8)
 
 
 OpcaoGarmin = Literal["auto", "health", "plans", "live", "strava"]

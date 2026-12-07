@@ -214,19 +214,57 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
         id=uuid.uuid4(), user_id=user_id, kind="race_time", title="Meia maratona sub 1:40",
         race_distance_m=MEIA_M, target_time_s=6000, target_date=hoje + timedelta(days=207),
         created_at=para_utc(quando(170, 12, 0))))
+    conn.execute(sa.insert(goals).values(
+        id=uuid.uuid4(), user_id=user_id, kind="pace", target_pace_s=315.0,
+        created_at=para_utc(quando(60, 12, 0))))
+    conn.execute(sa.insert(goals).values(
+        id=uuid.uuid4(), user_id=user_id, kind="long_run", race_distance_m=21000.0,
+        target_date=hoje + timedelta(days=150), created_at=para_utc(quando(90, 12, 0))))
+    # uma meta antiga, já batida e substituída pela de 37 km
+    conn.execute(sa.insert(goals).values(
+        id=uuid.uuid4(), user_id=user_id, kind="weekly_distance", weekly_km=30.0, active=False,
+        achieved_at=para_utc(quando(215, 8, 0)), created_at=para_utc(quando(300, 12, 0))))
 
-    # planejados: amanhã, daqui a 3 e a 5 dias
-    planos = [
-        (1, 6, 0, "longao", "Longão 16 km", 16000, 320, 335, "Aterro do Flamengo"),
-        (3, 6, 0, "tempo", "Tempo run 8 km", 8000, 285, 295, "Lagoa"),
-        (5, 6, 10, "leve", "Rodagem 8 km", 8000, 325, 340, "Aterro do Flamengo"),
-    ]
-    conn.execute(sa.insert(planned_workouts), [
-        {"id": uuid.uuid4(), "user_id": user_id, "scheduled_for": para_utc(quando(-d, h, mi)), "run_type": t,
-         "title": tit, "target_distance_m": float(dm), "target_pace_min_s": float(a), "target_pace_max_s": float(b),
-         "location": loc, "sent_to_watch_at": para_utc(quando(1, 21, 30)) if d == 1 else None}
-        for d, h, mi, t, tit, dm, a, b, loc in planos
-    ])
+    # planejados: um modelo de semana (ter, qui, sáb alternado, dom) das 8 semanas passadas até a
+    # próxima. Os que já passaram ficam ligados à corrida do dia; dia sem corrida é treino perdido.
+    def modelo(semana: int, wd: int):
+        if wd == 1:
+            return (("tempo", "Tempo run 8 km", 8000, 285, 295, "Lagoa") if semana % 2
+                    else ("intervalado", "Intervalado 6×800 m", 8000, 290, 305, "Lagoa"))
+        if wd == 3:
+            return ("leve", "Rodagem 8 km", 8000, 325, 340, "Aterro do Flamengo")
+        if wd == 5 and semana % 2 == 0:
+            return ("leve", "Rodagem 6 km", 6000, 330, 345, "Aterro do Flamengo")
+        if wd == 6:
+            return ("longao", "Longão 16 km", 16000, 320, 335, "Aterro do Flamengo")
+        return None
+
+    por_dia: dict[date, list[dict]] = {}
+    for run, _ in lista:
+        por_dia.setdefault(run["started_at"].astimezone(tz).date(), []).append(run)
+    seg0 = hoje - timedelta(days=hoje.weekday()) - timedelta(weeks=8)
+    linhas, avisado = [], False
+    for w in range(10):
+        for wd in range(7):
+            mk = modelo(w, wd)
+            dia = seg0 + timedelta(weeks=w, days=wd)
+            if mk is None:
+                continue
+            t, tit, dm, a, b, loc = mk
+            feito = None
+            if dia < hoje:
+                cands = por_dia.get(dia, [])
+                feito = next((r for r in cands if r["run_type"] == t), cands[0] if cands else None)
+            enviar = dia > hoje and not avisado
+            avisado = avisado or enviar
+            linhas.append({
+                "id": uuid.uuid4(), "user_id": user_id, "scheduled_for": para_utc(datetime.combine(dia, time(6, 0), tz)),
+                "run_type": t, "title": tit, "target_distance_m": float(dm), "target_pace_min_s": float(a),
+                "target_pace_max_s": float(b), "location": loc, "completed_run_id": feito["id"] if feito else None,
+                "sent_to_watch_at": para_utc(quando(1, 21, 30)) if enviar else None,
+                "created_at": para_utc(datetime.combine(seg0 - timedelta(days=1), time(20, 0), tz)),
+            })
+    conn.execute(sa.insert(planned_workouts), linhas)
 
     # saúde: um registro por dia nos últimos 200 dias
     def previsao_meia(dia: date) -> float:
@@ -267,5 +305,5 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
     social = seed_social.popular(conn, user_id, tz, hoje, [run for run, _ in lista[:5]])
 
     return {"runs": len(lista), "run_splits": sum(len(p) for _, p in lista), "run_notes": len(notas),
-            "shoes": 2, "goals": 2, "planned_workouts": len(planos), "health_metrics": len(saude),
+            "shoes": 2, "goals": 5, "planned_workouts": len(linhas), "health_metrics": len(saude),
             "garmin_connections": 1, **social}

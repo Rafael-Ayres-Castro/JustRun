@@ -32,6 +32,10 @@ def _completar_sqlite(engine: Engine) -> None:
     As colunas que as migrations acrescentam (alter table ... add column) são todas anuláveis,
     então um ADD COLUMN simples basta. As restrições delas valem pelo Postgres e pelo backend.
     """
+    with engine.begin() as conn:
+        for tabela in metadata.tables.values():
+            if _checks_mudaram(conn, tabela):
+                _refazer_tabela(conn, tabela)
     insp = sa.inspect(engine)
     with engine.begin() as conn:
         for tabela in metadata.tables.values():
@@ -43,6 +47,41 @@ def _completar_sqlite(engine: Engine) -> None:
     for tabela in metadata.tables.values():
         for indice in tabela.indexes:
             indice.create(engine, checkfirst=True)
+
+
+def _sem_espacos(s: str) -> str:
+    return "".join(s.split()).lower()
+
+
+def _checks_mudaram(conn: Connection, tabela: sa.Table) -> bool:
+    """Um CHECK do schema.py não aparece no CREATE TABLE guardado (ex.: tipo de meta novo)."""
+    sql = conn.execute(sa.text("select sql from sqlite_master where type = 'table' and name = :n"),
+                       {"n": tabela.name}).scalar()
+    if not sql:
+        return False
+    guardado = _sem_espacos(sql)
+    return any(_sem_espacos(str(c.sqltext)) not in guardado
+               for c in tabela.constraints if isinstance(c, sa.CheckConstraint))
+
+
+def _refazer_tabela(conn: Connection, tabela: sa.Table) -> None:
+    """O SQLite não troca restrições: cria a tabela de novo e copia as linhas.
+
+    legacy_alter_table impede que o RENAME reescreva as chaves estrangeiras das outras tabelas
+    para o nome temporário; elas voltam a valer quando a tabela nova ganha o nome original.
+    """
+    antiga = f"{tabela.name}__antiga"
+    cols = [r[1] for r in conn.execute(sa.text(f'pragma table_info("{tabela.name}")'))]
+    comuns = ", ".join(f'"{c}"' for c in cols if c in tabela.c)
+    conn.execute(sa.text("pragma legacy_alter_table = on"))
+    conn.execute(sa.text(f'alter table "{tabela.name}" rename to "{antiga}"'))
+    for (nome,) in conn.execute(sa.text("select name from sqlite_master where type = 'index' and tbl_name = :t "
+                                        "and sql is not null"), {"t": antiga}).all():
+        conn.execute(sa.text(f'drop index "{nome}"'))
+    tabela.create(conn)
+    conn.execute(sa.text(f'insert into "{tabela.name}" ({comuns}) select {comuns} from "{antiga}"'))
+    conn.execute(sa.text(f'drop table "{antiga}"'))
+    conn.execute(sa.text("pragma legacy_alter_table = off"))
 
 
 def create_db_engine(url: str) -> Engine:

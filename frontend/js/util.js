@@ -112,3 +112,22 @@ export function haQuanto(d, agora = new Date()) {
 
 // Escolhe singular ou plural: plural(1, "treino", "treinos")
 export const plural = (n, um, varios) => (n === 1 ? um : varios);
+
+// "5:20", "5'20" ou "520" → 320 (s/km); null se inválido
+export function lerRitmo(txt) {
+  const t = String(txt).trim().replace(/["”]/g, "");
+  if (!t) return null;
+  const m = t.match(/^(\d{1,2})\s*[:'’.,]\s*(\d{2})$/) ?? t.match(/^(\d)(\d{2})$/);
+  if (!m || Number(m[2]) >= 60) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+// 320 → "5:20" (para preencher campos de ritmo)
+export function ritmoCampo(s) {
+  if (!s) return "";
+  const t = Math.round(s);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+}
+
+// "2026-12-08" (data de calendário) → "AAAA-MM-DD" de um Date local
+export const isoDia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

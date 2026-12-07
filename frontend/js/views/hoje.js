@@ -1,11 +1,11 @@
-// Hoje: semana contra a meta, último treino, próximo treino e meta de prova.
+// Hoje: semana contra a meta, treino do dia (pelo plano), último treino e meta de prova.
 import { api } from "../api.js";
 import { sincronizarSeVelho } from "../garmin-auto.js";
 import { corridaAtiva, resumoCorrida } from "../gps.js";
 import { icons, statIcons } from "../icons.js";
 import { criarMapa, tracarRota } from "../mapa.js";
 import { decode } from "../polyline.js";
-import { toast } from "../ui.js";
+import { COR_TIPO } from "../dominio.js";
 import { DIAS, dataLonga, duracao, esc, haQuanto, hora, km, num, ritmo, saudacao } from "../util.js";
 import { avatar } from "../social.js";
 import { stat } from "./partes.js";
@@ -34,13 +34,10 @@ export async function hoje(root, ctx) {
       </header>
       ${aoVivo ? emAndamento(aoVivo) : ""}
       ${semana(d.semana)}
+      ${treinoDoDia(d.treino_do_dia)}
       ${d.ultimo ? ultimo(d.ultimo, !!percurso) : vazio()}
-      ${d.proximo ? proximo(d.proximo) : ""}
       ${d.meta ? meta(d.meta) : ""}
     </main>`;
-
-  root.querySelector("[data-relogio]")?.addEventListener("click", () =>
-    toast("O envio de treinos ao relógio ainda não está disponível."));
 
   let map = null;
   const el = root.querySelector("[data-mapa]");
@@ -112,7 +109,7 @@ function emAndamento(c) {
 
 function vazio() {
   return `
-    <section class="card rise" style="--i:2">
+    <section class="card rise" style="--i:3">
       <span class="eyebrow">Último treino</span>
       <p class="muted" style="margin:0;font-size:15px">Nenhum treino ainda. Toque no play para gravar uma corrida ou lance um treino em Treinos.</p>
     </section>`;
@@ -121,7 +118,7 @@ function vazio() {
 function ultimo(u, temMapa) {
   const quando = `${DIAS[u.started_at.getDay()]}, ${hora(u.started_at)}`;
   return `
-    <a href="#/treino/${esc(u.id)}" class="card card-flush press rise" style="--i:2">
+    <a href="#/treino/${esc(u.id)}" class="card card-flush press rise" style="--i:3">
       ${temMapa ? `<div class="card-map" data-mapa role="img" aria-label="Mapa do percurso: ${esc(u.title)}"></div>` : ""}
       <div class="card-body">
         <div class="row-between">
@@ -141,20 +138,87 @@ function ultimo(u, temMapa) {
     </a>`;
 }
 
-function proximo(p) {
-  const d = p.scheduled_for;
-  const ritmoAlvo = p.target_pace_min_s ? `Ritmo ${p.run_type === "longao" || p.run_type === "leve" ? "leve " : ""}${ritmo(p.target_pace_min_s)}–${ritmo(p.target_pace_max_s)}/km` : "";
+// ---------------------------------------------------------------- treino do dia
+
+const faixa = (a, b) => (a && b ? `${ritmo(a)}–${ritmo(b)}/km` : a || b ? `${ritmo(a || b)}/km` : "");
+const kmAlvo = (m) => (m ? `${num(m / 1000, m % 1000 ? 1 : 0)} km` : "");
+const alvoDe = (t) => [kmAlvo(t.target_distance_m), faixa(t.target_pace_min_s, t.target_pace_max_s), t.location].filter(Boolean).join(" · ");
+const quandoProximo = (p) => {
+  const amanha = new Date();
+  amanha.setDate(amanha.getDate() + 1);
+  const dia = p.scheduled_for.toDateString() === amanha.toDateString() ? "Amanhã" : DIAS[p.scheduled_for.getDay()];
+  return `${dia}, ${hora(p.scheduled_for)}`;
+};
+
+function treinoDoDia(td) {
+  const linkPlano = `<a href="#/plano" class="btn-outline press" style="justify-content:center;flex:1">${icons.calendar({ size: 18 })}Plano da semana</a>`;
+  const depois = td.proximo
+    ? `<span class="muted" style="font-size:13px">Depois: <b style="color:var(--text)">${esc(quandoProximo(td.proximo))}</b> · ${esc(td.proximo.title)}</span>` : "";
+
+  if (td.estado === "hoje") {
+    const t = td.treino;
+    return `
+      <section class="card td rise" style="--i:2;--c:${COR_TIPO[t.run_type]}" aria-label="Treino de hoje">
+        <div class="row-between" style="align-items:flex-start">
+          <div class="stack" style="gap:4px">
+            <span class="eyebrow">Treino de hoje · ${hora(t.scheduled_for)}</span>
+            <span style="font-size:22px;font-weight:700;letter-spacing:-0.02em">${esc(t.title)}</span>
+            ${alvoDe(t) ? `<span class="muted" style="font-size:14px">${esc(alvoDe(t))}</span>` : ""}
+          </div>
+          <span class="badge">${esc(t.tipo_rotulo)}</span>
+        </div>
+        ${t.notes ? `<p class="td-notas">${esc(t.notes)}</p>` : ""}
+        <div class="row" style="gap:10px">
+          <a href="#/corrida" class="btn btn-md press" style="flex:1">${icons.play({ size: 16 })}Começar</a>
+          ${linkPlano}
+        </div>
+        ${depois}
+      </section>`;
+  }
+
+  if (td.estado === "feito") {
+    const t = td.treino, r = t.run, c = t.comparacao;
+    const dist = c.distancia != null ? `${km(r.distance_m)} de ${kmAlvo(t.target_distance_m)}` : `${km(r.distance_m)} km`;
+    const rit = { no_alvo: "dentro do ritmo alvo", rapido: "mais rápido que o alvo", lento: "mais lento que o alvo" }[c.ritmo];
+    return `
+      <section class="card td rise" style="--i:2;--c:${COR_TIPO[t.run_type]}" aria-label="Treino de hoje, feito">
+        <div class="row-between" style="align-items:flex-start">
+          <div class="stack" style="gap:4px">
+            <span class="eyebrow">Treino de hoje</span>
+            <span style="font-size:22px;font-weight:700;letter-spacing:-0.02em">${esc(t.title)}</span>
+            <span class="muted" style="font-size:14px">${esc(dist)}${r.avg_pace_s_per_km ? ` · ${ritmo(r.avg_pace_s_per_km)}/km` : ""}${rit ? `, ${rit}` : ""}</span>
+          </div>
+          <span class="td-ok" aria-hidden="true">${icons.check({ size: 20 })}</span>
+        </div>
+        <div class="row" style="gap:10px">
+          <a href="#/treino/${esc(r.id)}" class="btn btn-md press" style="flex:1">Ver treino</a>
+          ${linkPlano}
+        </div>
+        ${depois}
+      </section>`;
+  }
+
+  if (!td.tem_plano) {
+    return `
+      <section class="card rise" style="--i:2" aria-label="Plano de treinos">
+        <span class="eyebrow">Plano de treinos</span>
+        <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em">Monte sua semana</span>
+        <span class="muted" style="font-size:14px">Planeje os treinos de cada dia e o app mostra aqui o treino de hoje, com distância e ritmo alvo.</span>
+        <a href="#/plano" class="btn btn-md press">${icons.calendar({ size: 18 })}Planejar a semana</a>
+      </section>`;
+  }
+
   return `
-    <section class="card rise" style="--i:3" aria-label="Próximo treino">
+    <section class="card rise" style="--i:2" aria-label="Treino de hoje">
       <div class="row-between" style="align-items:flex-start">
         <div class="stack" style="gap:4px">
-          <span class="eyebrow">Próximo · ${esc(DIAS[d.getDay()])}, ${hora(d)}</span>
-          <span style="font-size:22px;font-weight:700;letter-spacing:-0.02em">${esc(p.title)}</span>
-          <span class="muted" style="font-size:14px">${esc([ritmoAlvo, p.location].filter(Boolean).join(" · "))}</span>
+          <span class="eyebrow">Hoje</span>
+          <span style="font-size:22px;font-weight:700;letter-spacing:-0.02em">${td.correu_hoje ? "Treino extra feito" : "Dia de descanso"}</span>
+          ${td.proximo ? `<span class="muted" style="font-size:14px">Próximo: <b style="color:var(--text)">${esc(quandoProximo(td.proximo))}</b> · ${esc(td.proximo.title)}${alvoDe(td.proximo) ? `<br>${esc(alvoDe(td.proximo))}` : ""}</span>` : ""}
         </div>
         <span style="color:var(--primary);flex-shrink:0">${icons.calendar({ size: 28 })}</span>
       </div>
-      <button type="button" class="btn btn-md press" data-relogio>${icons.watch({ size: 18, width: 2 })}Enviar treino ao relógio</button>
+      <div class="row">${linkPlano}</div>
     </section>`;
 }
 
@@ -162,7 +226,7 @@ function meta(m) {
   const falta = m.falta_s == null ? "—" : m.falta_s > 0 ? `−${duracao(m.falta_s)}` : "Meta batida";
   const fonte = m.fonte === "garmin" ? "previsão atual (Garmin)" : m.fonte ? "previsão pelos seus treinos" : "sem treinos para prever";
   return `
-    <a href="#/evolucao" class="card press rise" style="--i:4">
+    <a href="#/metas" class="card press rise" style="--i:4">
       <div class="row-between">
         <span class="eyebrow">Meta · ${esc(m.title)}</span>
         <span class="eyebrow" style="font-size:12px">${esc(m.prazo_rotulo)}</span>

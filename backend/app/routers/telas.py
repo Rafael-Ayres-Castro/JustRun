@@ -1,5 +1,6 @@
 """Um endpoint por tela: devolve tudo o que ela mostra, já calculado."""
 
+from datetime import date
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -59,6 +60,16 @@ def anotar(run_id: str, ctx: telas.Ctx = Depends(get_ctx)):
 @router.get("/evolucao")
 def evolucao(periodo: Literal["3M", "6M", "1A"] = "3M", ctx: telas.Ctx = Depends(get_ctx)):
     return telas.evolucao(ctx, periodo)
+
+
+@router.get("/plano")
+def plano(semana: date | None = None, ctx: telas.Ctx = Depends(get_ctx)):
+    return telas.plano(ctx, semana)
+
+
+@router.get("/metas")
+def metas(ctx: telas.Ctx = Depends(get_ctx)):
+    return telas.metas(ctx)
 
 
 @router.get("/garmin")

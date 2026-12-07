@@ -18,6 +18,7 @@ TS = sa.DateTime(timezone=True)
 RUN_TYPES = ("regenerativo", "leve", "longao", "tempo", "intervalado", "prova")
 RUN_SOURCES = ("manual", "gps", "garmin")
 VISIBILIDADES = ("public", "followers", "private")
+GOAL_KINDS = ("race_time", "weekly_distance", "pace", "long_run")
 
 
 def _in(col: str, values: tuple[str, ...]) -> str:
@@ -133,7 +134,9 @@ goals = sa.Table(
     sa.Column("target_date", sa.Date),
     sa.Column("active", sa.Boolean, nullable=False, server_default=sa.true()),
     _now("created_at"),
-    sa.CheckConstraint("kind in ('race_time', 'weekly_distance')", name="goals_kind_check"),
+    sa.Column("target_pace_s", sa.Float),
+    sa.Column("achieved_at", TS),
+    sa.CheckConstraint(_in("kind", GOAL_KINDS), name="goals_kind_check"),
 )
 
 planned_workouts = sa.Table(

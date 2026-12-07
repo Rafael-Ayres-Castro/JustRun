@@ -173,7 +173,9 @@ def test_telas_com_seed(semeado):
     assert hoje["semana"]["meta_km"] == 37
     assert len(hoje["semana"]["dias"]) == 7 and sum(d["hoje"] for d in hoje["semana"]["dias"]) == 1
     assert hoje["meta"]["fonte"] == "garmin" and 0 < hoje["meta"]["progresso"] < 1
-    assert hoje["proximo"]["title"] == "Longão 16 km"
+    td = hoje["treino_do_dia"]
+    assert td["tem_plano"] and td["estado"] in ("hoje", "feito", "descanso")
+    assert td["proximo"] is None or td["proximo"]["title"]
 
     lista = c.get("/api/telas/treinos?semanas=2", headers=H).json()
     assert len(lista["semanas"]) == 2 and lista["tem_mais"]

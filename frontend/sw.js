@@ -12,9 +12,10 @@
 //   Pedidos que mudam dados (POST, PATCH, DELETE) vão direto à rede.
 
 // <precache>
-const VERSAO = "50395499acf4";
+const VERSAO = "2715f8e7cf56";
 const ARQUIVOS = [
   "css/app.css",
+  "css/plano.css",
   "css/social.css",
   "css/telas.css",
   "fonts/PlusJakartaSans-latin.woff2",
@@ -34,6 +35,7 @@ const ARQUIVOS = [
   "js/dominio.js",
   "js/garmin-auto.js",
   "js/gps.js",
+  "js/graficos.js",
   "js/icons.js",
   "js/mapa.js",
   "js/polyline.js",
@@ -50,10 +52,12 @@ const ARQUIVOS = [
   "js/views/garmin.js",
   "js/views/hoje.js",
   "js/views/login.js",
+  "js/views/metas.js",
   "js/views/notificacoes.js",
   "js/views/partes.js",
   "js/views/perfil.js",
   "js/views/pessoa.js",
+  "js/views/plano.js",
   "js/views/treino.js",
   "js/views/treinos.js",
   "js/voz.js",
