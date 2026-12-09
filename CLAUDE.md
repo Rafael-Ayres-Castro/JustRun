@@ -306,6 +306,21 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Testes:** 114 no total (`tests/test_prova.py` com 11).
 - **Diagnóstico:** `/api/health` (sem login) lista em `faltando` as tabelas e colunas do `schema.py` que não existem no Postgres. Erro de banco responde com o motivo: 503 para migration faltando (42P01/42703) ou acesso recusado (42501, aponta para a migration de permissões), 500 com o sqlstate nos outros casos. A tela de erro mostra o detalhe técnico em letra pequena.
 
+### Etapa 9: CONCLUÍDA
+
+- **Corrida nova do Garmin** (`js/confirmar.js`): o resumo da sincronização traz `novas` (até 10, com `percurso` e o `planejado` cumprido). Com 1 a 5 (`MAX_PARA_CONFIRMAR`), abre a folha "Corrida nova": dia (input date, até hoje) e tipo; "Confirmar" grava com `PATCH /api/runs/{id}` só o que mudou e passa para a próxima. Mais que isso (primeira sincronização) fica só o toast. Vale para o botão do meio, a sincronização automática da Hoje e a tela Garmin. Com outra folha aberta, não empilha: avisa em toast.
+- **Mudar de dia** (`app/mover.py`): o horário local fica; corrida não vai para o futuro (422). `revincular` tira a corrida do planejado de outro dia e cumpre o pendente do dia novo. `PATCH /api/runs/{id}` com `started_at` de outro dia também revincula.
+  - `POST /api/planned/mover {dia, planejado?, corrida?}`: planejado feito leva a corrida junto (vinculada ou a do mesmo dia, que o app manda em `corrida`).
+- **Arrastar no plano** (`js/arrastar.js`): segurar 350 ms (mexer mais de 8 px antes é rolar); com mouse, apertar e mexer. O treino segue o dedo; o dia embaixo acende (`data-alvo="sim"`, ou `"nao"` para corrida no futuro); a página rola perto das bordas. Soltar pousa o treino no dia novo e grava; fora, volta. O clique depois do arrasto é engolido. Itens: `data-arrasta` (`planejado`, `feito`, `corrida`), `data-pid`, `data-run`; dias: `data-dia`.
+- **Folhas no estilo do iOS** (`abrirFolha` em `js/ui.js`, CSS em `css/folhas.css`):
+  - topo com puxador, `titulo` e X (30 px, alvo de 44); o corpo rola por dentro;
+  - arrastar para baixo pelo topo, ou pelo conteúdo já no início, fecha (um terço da altura ou gesto rápido, > 0,5 px/ms, continuando na velocidade do dedo); para cima resiste (rubber band); `cancelavel: false` tira tudo isso;
+  - `aoFechar(fn)`; o chip escolhido de uma fileira horizontal aparece centralizado;
+  - formulários em grupos de linhas (`.grupo`, `.linha` com o rótulo à esquerda e o campo à direita, `.linha-unid`, `.grupo-chips`, `.grupo-nota`, `.linha-btn.perigo`). Os botões "Cancelar"/"Fechar" saíram (o X fecha) e os textos encurtaram.
+  - O toast vai para o topo quando há folha aberta.
+- **Conserto:** a etapa 8 tinha apagado junto com a corrida ao vivo o CSS de `.chip`, `.form-screen`, `.hdr-btn`, `.rpe` e `.field-lg` (usados pelo Anotar e pelas folhas). Voltou para `telas.css`.
+- **Testes:** 120 no total (4 novos em `test_plano.py`; `test_garmin.py` confere `novas`). Arrastar, fechar a folha arrastando e a confirmação foram testados no Chromium headless com toques via CDP (`Input.dispatchTouchEvent`).
+
 ### Próxima etapa
 
 - Nenhuma definida. Ficaram para depois: gerar o plano com IA (a rota e o formulário já existem), grupos e desafios entre amigos, enviar treino ao relógio, OAuth real da Garmin, fila de alterações feitas offline (hoje salvar exige internet) e as telas de abertura (`apple-touch-startup-image`).

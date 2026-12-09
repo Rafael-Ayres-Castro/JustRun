@@ -171,10 +171,8 @@ function detalheMedalha(m) {
       ${m.obtida_em
         ? `<span class="badge">Conquistada em ${esc(dataCurta(m.obtida_em))}</span>`
         : `<div class="progress" style="width:100%" aria-hidden="true"><div class="fill" style="width:${(m.progresso * 100).toFixed(1)}%"></div></div>
-           <p style="font-size:13px">${esc(m.falta ?? "")}</p>`}
-      <button type="button" class="btn press" data-ok autofocus>Fechar</button>`,
+           <p style="font-size:13px">${esc(m.falta ?? "")}</p>`}`,
   });
-  f.el.querySelector("[data-ok]").addEventListener("click", () => f.fechar());
 }
 
 // ---------------------------------------------------------------- tênis
@@ -219,19 +217,20 @@ function ligarTenis(root, inicial) {
 
 function formTenis(t, depois) {
   const f = abrirFolha({
-    rotulo: t ? "Editar tênis" : "Novo tênis",
+    titulo: t ? "Editar tênis" : "Novo tênis",
     html: `
-      <h2>${t ? "Editar tênis" : "Novo tênis"}</h2>
       <form class="sheet-form" novalidate>
-        <label class="field">Nome<input name="name" maxlength="80" required value="${esc(t?.name ?? "")}" placeholder="Ex.: Tênis de ritmo" autocomplete="off"></label>
-        <div class="grid-2">
-          <label class="field">Km que já tinha<input name="initial_km" inputmode="decimal" value="${t ? num(t.initial_km, 0) : "0"}"></label>
-          <label class="field">Vida útil (km)<input name="limit_km" inputmode="decimal" value="${t ? num(t.limit_km, 0) : "700"}"></label>
+        <div class="grupo">
+          <label class="linha"><span>Nome</span><input name="name" maxlength="80" required value="${esc(t?.name ?? "")}" placeholder="Tênis de ritmo" autocomplete="off"></label>
+          <label class="linha"><span>Já rodou</span><input name="initial_km" inputmode="decimal" value="${t ? num(t.initial_km, 0) : "0"}"><span class="linha-unid">km</span></label>
+          <label class="linha"><span>Vida útil</span><input name="limit_km" inputmode="decimal" value="${t ? num(t.limit_km, 0) : "700"}"><span class="linha-unid">km</span></label>
         </div>
         <p class="form-error" data-erro role="alert" hidden></p>
         <button type="submit" class="btn press">Salvar</button>
-        ${t ? `<button type="button" class="btn-link press" data-aposentar>${t.retired ? "Voltar a usar" : "Aposentar"}</button>
-               <button type="button" class="btn-ghost-danger press" data-apagar>Apagar tênis</button>` : ""}
+        ${t ? `<div class="grupo">
+          <button type="button" class="linha linha-btn" data-aposentar>${t.retired ? "Voltar a usar" : "Aposentar"}</button>
+          <button type="button" class="linha linha-btn perigo" data-apagar>Apagar tênis</button>
+        </div>` : ""}
       </form>`,
   });
   const form = f.el.querySelector("form");
@@ -342,13 +341,14 @@ function ligarDadosTreino(root, pv, ctx) {
     if (!b) return;
     const fc = b.dataset.dado === "max_hr";
     const f = abrirFolha({
-      rotulo: fc ? "FC máxima" : "Meta semanal",
+      titulo: fc ? "FC máxima" : "Meta semanal",
       html: `
-        <h2>${fc ? "FC máxima" : "Meta semanal"}</h2>
-        <p>${fc ? "Define as zonas de frequência dos seus treinos." : "Os km que você quer correr por semana. Aparece em Hoje."}</p>
         <form class="sheet-form" novalidate>
-          <label class="field">${fc ? "Batimentos por minuto" : "Km por semana"}
-            <input name="v" inputmode="${fc ? "numeric" : "decimal"}" value="${fc ? pv.max_hr ?? "" : pv.meta_semanal_km ? num(pv.meta_semanal_km, 0) : ""}" autofocus></label>
+          <div class="grupo">
+            <label class="linha"><span>${fc ? "FC máxima" : "Por semana"}</span>
+              <input name="v" inputmode="${fc ? "numeric" : "decimal"}" value="${fc ? pv.max_hr ?? "" : pv.meta_semanal_km ? num(pv.meta_semanal_km, 0) : ""}" autofocus><span class="linha-unid">${fc ? "bpm" : "km"}</span></label>
+          </div>
+          <p class="grupo-nota">${fc ? "Define as zonas de frequência." : "Aparece em Hoje."}</p>
           <p class="form-error" data-erro role="alert" hidden></p>
           <button type="submit" class="btn press">Salvar</button>
         </form>`,
@@ -382,16 +382,16 @@ function ligarDadosTreino(root, pv, ctx) {
 
 function editarPerfil(pub, ctx) {
   const f = abrirFolha({
-    rotulo: "Editar perfil",
+    titulo: "Editar perfil",
     html: `
-      <h2>Editar perfil</h2>
       <form class="sheet-form" novalidate>
-        <label class="field">Nome<input name="display_name" maxlength="60" value="${esc(pub.display_name ?? "")}" autocomplete="name"></label>
-        <label class="field">Seu @<span class="campo-arroba"><span aria-hidden="true">@</span><input name="handle" maxlength="24" value="${esc(pub.handle)}"
-          autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" aria-describedby="dica-arroba"></span></label>
-        <span class="muted" id="dica-arroba" style="font-size:12px;margin-top:-6px">Letras sem acento, números, ponto ou _</span>
-        <label class="field">Cidade<input name="city" maxlength="60" value="${esc(pub.city ?? "")}" autocomplete="address-level2"></label>
-        <label class="field">Sobre você<textarea name="bio" maxlength="160" rows="3">${esc(pub.bio ?? "")}</textarea></label>
+        <div class="grupo">
+          <label class="linha"><span>Nome</span><input name="display_name" maxlength="60" value="${esc(pub.display_name ?? "")}" autocomplete="name"></label>
+          <label class="linha"><span>Usuário</span><input name="handle" maxlength="24" value="@${esc(pub.handle)}"
+            autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username"></label>
+          <label class="linha"><span>Cidade</span><input name="city" maxlength="60" value="${esc(pub.city ?? "")}" autocomplete="address-level2" placeholder="Opcional"></label>
+          <label class="linha"><textarea name="bio" maxlength="160" rows="3" aria-label="Sobre você" placeholder="Sobre você">${esc(pub.bio ?? "")}</textarea></label>
+        </div>
         <p class="form-error" data-erro role="alert" hidden></p>
         <button type="submit" class="btn press">Salvar</button>
       </form>`,
@@ -403,7 +403,7 @@ function editarPerfil(pub, ctx) {
     const v = (n) => form.elements[n].value.trim();
     const handle = v("handle").toLowerCase().replace(/^@/, "");
     if (!/^[a-z0-9_.]{3,24}$/.test(handle)) {
-      erro.textContent = "O @ precisa ter de 3 a 24 caracteres: letras sem acento, números, ponto ou _.";
+      erro.textContent = "Usuário: de 3 a 24 letras sem acento, números, ponto ou _.";
       erro.hidden = false;
       form.elements.handle.setAttribute("aria-invalid", "true");
       form.elements.handle.focus();

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
+from app import mover
 from app.auth import CurrentUser, get_current_user
 from app.calc import agregados as ag
 from app.calc import geo
@@ -101,7 +102,7 @@ def obter(run_id: str, user: CurrentUser = Depends(get_current_user), conn: Conn
 
 @router.patch("/{run_id}")
 def atualizar(run_id: str, dados: RunPatch, user: CurrentUser = Depends(get_current_user),
-              conn: Connection = Depends(get_conn, scope="function")):
+              conn: Connection = Depends(get_conn, scope="function"), tz: ZoneInfo = Depends(get_tz)):
     r = _corrida(conn, user, run_id)
     # title nulo = o app mostra o nome do tipo, que acompanha se o tipo mudar
     campos = dados.model_dump(exclude_unset=True)
@@ -111,7 +112,11 @@ def atualizar(run_id: str, dados: RunPatch, user: CurrentUser = Depends(get_curr
     p = m.ritmo(novo["distance_m"], novo["duration_s"])
     if p is not None and not 120 <= p <= 1200:
         raise HTTPException(422, "Distância e tempo não batem")
-    return runs_repo.atualizar(conn, user.id, r["id"], campos)
+    run = runs_repo.atualizar(conn, user.id, r["id"], campos)
+    # outro dia: sai do planejado antigo e cumpre o pendente do dia novo, se houver
+    if "started_at" in campos and ag.dia_local(r["started_at"], tz) != ag.dia_local(run["started_at"], tz):
+        mover.revincular(conn, user.id, tz, run)
+    return run
 
 
 @router.delete("/{run_id}", status_code=204)

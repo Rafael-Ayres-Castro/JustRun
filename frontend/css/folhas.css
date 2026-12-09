@@ -1,0 +1,170 @@
+/* Folhas (bottom sheets) no estilo do iOS e os formulários em grupos de linhas.
+   A lógica fica em js/ui.js (abrirFolha). */
+
+/* ---------------------------------------------------------------- folha */
+
+.scrim {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end;
+  background: rgba(17, 17, 17, 0.35); opacity: 0; transition: opacity 250ms ease;
+}
+.scrim[data-open] { opacity: 1; transition-duration: 300ms; }
+
+.sheet {
+  width: 100%; max-width: 560px; margin: 0 auto; outline: none;
+  max-height: calc(100dvh - var(--safe-top) - 12px);
+  display: flex; flex-direction: column;
+  background: var(--bg); border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 40px rgba(16, 24, 40, 0.12);
+  transform: translateY(100%);
+  transition: transform 250ms var(--ease-drawer); /* sair é mais rápido que entrar */
+}
+.scrim[data-open] .sheet { transform: none; transition-duration: 420ms; }
+.sheet[data-arrastando] { -webkit-user-select: none; user-select: none; }
+
+/* Topo: puxador, título e X. O topo inteiro é a alça de arrastar. */
+.sheet-cab {
+  position: relative; flex: none; display: flex; align-items: center; gap: 12px;
+  min-height: 60px; padding: 20px 16px 6px 20px;
+  touch-action: none; cursor: grab;
+}
+.sheet-grab {
+  position: absolute; top: 7px; left: 50%; translate: -50% 0;
+  width: 36px; height: 5px; border-radius: 3px; background: #CDD5E2;
+}
+.sheet-titulo {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; text-align: left;
+}
+.sheet-x {
+  position: relative; flex: none; margin-left: auto;
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
+  background: #E4E9F2; color: #5B6475; display: grid; place-items: center;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease;
+}
+.sheet-x::before { content: ""; position: absolute; inset: -7px; } /* alvo de 44px */
+.sheet-x:active { transform: scale(0.92); background: #D7DEEA; }
+
+.sheet-corpo {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;
+  padding: 8px 16px calc(var(--safe-bottom) + 24px);
+}
+.sheet-corpo > * { flex-shrink: 0; }
+.sheet p { margin: 0; font-size: 15px; color: var(--text-2); }
+.sheet .btn { margin-top: 4px; }
+.sheet .field input, .sheet .field textarea { background: #fff; }
+
+/* Uma frase curta abaixo do título */
+.sheet-sub { align-self: stretch; margin: -6px 4px 0 !important; text-align: left; font-size: 14px !important; }
+
+/* ---------------------------------------------------------------- grupos de linhas */
+
+.grupo {
+  align-self: stretch; overflow: hidden; text-align: left;
+  background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--border);
+}
+.grupo-tit {
+  align-self: stretch; margin: 2px 16px -10px; text-align: left;
+  font-size: 13px; font-weight: 600; color: var(--text-2);
+}
+.grupo-nota {
+  align-self: stretch; margin: -10px 16px 0 !important; text-align: left;
+  font-size: 13px !important; line-height: 1.4; color: var(--text-2);
+}
+.grupo[hidden], .grupo-tit[hidden], .grupo-nota[hidden] { display: none; }
+
+.linha {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  min-height: 52px; padding: 0 16px;
+  font-size: 16px; font-weight: 500; color: var(--text);
+}
+.linha[hidden] { display: none; }
+/* separador fino entre linhas visíveis (as escondidas não contam) */
+.grupo > :not([hidden]) ~ :is(.linha, .grupo-chips):not([hidden])::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--divider);
+}
+.linha > span:first-child { flex: none; }
+.linha input, .linha select {
+  flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; outline: none; background: none;
+  text-align: right; font-size: 16px; font-weight: 500; color: var(--text-2);
+  -webkit-appearance: none; appearance: none;
+}
+.linha input::placeholder { color: #A9B2C3; }
+.linha input:focus { color: var(--text); }
+.linha input::-webkit-date-and-time-value { text-align: right; }
+.linha select { direction: rtl; text-align-last: right; cursor: pointer; }
+.linha:focus-within { background: #F5F8FF; }
+.linha-unid { flex: none; margin-left: -6px; font-size: 15px; color: var(--text-2); }
+.linha [aria-invalid="true"] { color: var(--danger-text); }
+.linha:has([aria-invalid="true"]) { box-shadow: inset 3px 0 0 var(--danger); }
+.linha textarea {
+  flex: 1; min-width: 0; padding: 14px 0; border: 0; outline: none; background: none; resize: none;
+  font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--text);
+}
+.linha textarea::placeholder { color: #A9B2C3; }
+.linha .switch { margin-left: auto; }
+
+/* Linha que é um botão (Apagar, Aposentar…): texto centralizado, sem seta */
+.linha-btn {
+  width: 100%; border: 0; background: none; justify-content: center;
+  font-weight: 600; color: var(--primary-strong);
+}
+.linha-btn.perigo { color: var(--danger-text); }
+.linha-btn:active { background: #F2F5FA; }
+.linha-btn[disabled] { opacity: 0.5; }
+a.linha, button.linha:not(.linha-btn) { width: 100%; border: 0; background: none; text-align: left; }
+.linha-val { margin-left: auto; color: var(--text-2); }
+.linha-seta { flex: none; color: #A9B2C3; }
+
+/* Chips dentro de um grupo: uma fileira que rola na horizontal */
+.grupo-chips { position: relative; }
+.grupo-chips .chips {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 12px 16px; scroll-padding-inline: 16px;
+}
+.grupo-chips .chips::-webkit-scrollbar { display: none; }
+.grupo-chips .chip { flex: none; height: 36px; padding: 0 14px; font-size: 14px; }
+.grupo-chips .chips.quebra { flex-wrap: wrap; overflow: visible; }
+
+.sheet .form-error { align-self: stretch; margin: -6px 16px 0; text-align: left; }
+.sheet-form { gap: 16px; }
+.sheet-form > .btn { margin-top: 0; }
+
+/* ---------------------------------------------------------------- corrida nova (confirmar) */
+
+.nova { align-self: stretch; display: flex; flex-direction: column; gap: 16px; }
+.nova-topo {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+  background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--border); text-align: left;
+}
+.nova-mapa {
+  flex: none; width: 64px; height: 64px; border-radius: 14px; background: var(--primary-soft);
+  display: grid; place-items: center; color: var(--primary);
+}
+.nova-mapa path { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.nova-nums { display: flex; align-items: baseline; gap: 4px; }
+.nova-km { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+.nova-sub { font-size: 14px; color: var(--text-2); }
+.nova-plano { font-size: 13px; font-weight: 600; color: var(--success-text); }
+.nova-passos { display: flex; justify-content: center; gap: 6px; }
+.nova-passos span { width: 6px; height: 6px; border-radius: 50%; background: #CDD5E2; transition: background-color 200ms ease, transform 200ms var(--ease-out); }
+.nova-passos span[data-on] { background: var(--primary); transform: scale(1.2); }
+
+/* ---------------------------------------------------------------- acessibilidade */
+
+@media (prefers-reduced-motion: reduce) {
+  /* sem subir: a folha aparece e some com o esmaecer do fundo */
+  .sheet, .scrim[data-open] .sheet { transform: none; transition: none; }
+  .nova-passos span { transition: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .scrim { background: rgba(17, 17, 17, 0.5); }
+}
+
+@media (prefers-contrast: more) {
+  .grupo, .nova-topo { box-shadow: 0 0 0 1px #8D98AD; }
+  .sheet-x { box-shadow: inset 0 0 0 1px #8D98AD; }
+  .sheet-grab { background: #8D98AD; }
+  .grupo > :not([hidden]) ~ :is(.linha, .grupo-chips):not([hidden])::before { border-top-color: #B9C4D8; }
+}

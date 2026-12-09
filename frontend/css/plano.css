@@ -2,11 +2,6 @@
 
 /* ---------------------------------------------------------------- folhas longas (formulários) */
 
-/* Formulário maior que a tela: a folha rola por dentro, sem arrastar a página de trás */
-.sheet:has(.folha-alta) {
-  max-height: calc(100dvh - var(--safe-top) - 16px);
-  overflow-y: auto; overscroll-behavior: contain;
-}
 .pl-campo { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pl-campo legend { padding: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .sheet-form [hidden] { display: none !important; }
@@ -58,6 +53,26 @@
 /* O treino salvo agora entra no lugar dele: some a dúvida de "onde foi parar" */
 .pl-item[data-novo] { animation: plNovo 320ms var(--ease-out); }
 @keyframes plNovo { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------------------------------------------------------------- arrastar para outro dia (js/arrastar.js) */
+
+.pl-item[data-arrasta] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* O treino na mão: segue o dedo por cima de tudo, um pouco maior e com sombra */
+.pl-fantasma {
+  position: fixed; z-index: 70; margin: 0; pointer-events: none;
+  background: #fff !important; box-shadow: 0 12px 32px rgba(16, 24, 40, 0.18), 0 0 0 1px var(--border) !important;
+  will-change: transform;
+}
+/* O lugar de onde saiu fica marcado, apagado */
+.pl-item[data-origem] { opacity: 0.35; }
+.pl-lista .pl-dia { transition: background-color 150ms ease; }
+[data-arrastando] .pl-dia { margin: 0 -12px; padding-inline: 12px; border-radius: 14px; }
+.pl-dia[data-alvo="sim"] { background: var(--primary-soft); }
+.pl-dia[data-alvo="sim"] .pl-data b { box-shadow: 0 0 0 2px var(--primary); }
+.pl-dia[data-alvo="nao"] { background: #F3F5F9; }
+.pl-dia[data-alvo="nao"] .pl-itens { opacity: 0.5; }
+[data-arrastando] .pl-add { visibility: hidden; }
+body[data-arrastando] { cursor: grabbing; }
 
 .pl-cor { width: 4px; align-self: stretch; border-radius: 2px; background: var(--c); flex-shrink: 0; }
 .pl-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
@@ -236,23 +251,19 @@ svg [hidden] { display: none; }
 
 /* ---------------------------------------------------------------- detalhe do treino (folha) */
 
-.det { align-self: stretch; display: flex; flex-direction: column; gap: 14px; text-align: left; }
-.det h2, .det p { text-align: left; }
-.det-tit { margin: -8px 0 0; font-size: 26px; letter-spacing: -0.02em; }
-.det-tit::after { content: ""; display: block; width: 32px; height: 4px; margin-top: 10px; border-radius: 2px; background: var(--c); }
-.det-nums { display: flex; gap: 28px; }
-.det-n { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.det { align-self: stretch; display: flex; flex-direction: column; gap: 16px; text-align: left; }
+.det p { text-align: left; }
+.det-quando { display: flex; align-items: center; gap: 8px; margin-top: -10px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.det-quando::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.det-nums { display: flex; gap: 28px; padding: 0 4px; }
+.det-n { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
 .det-u { margin-top: 4px; font-size: 13px; color: var(--text-2); }
-.det-desc { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--field); font-size: 15px; line-height: 1.45; }
-.det-lista { margin: 0; display: flex; flex-direction: column; }
-.det-lista > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.det-lista > div:last-child { border-bottom: 0; }
-.det-lista dt { font-size: 13px; color: var(--text-2); flex-shrink: 0; max-width: 50%; }
-.det-lista dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; }
-.det-dica { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
-.det .btn, .det .btn-outline { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.det .btn-outline { height: 48px; border-radius: 16px; font-size: 15px; }
-.det .btn-ghost-danger { width: 100%; }
+.det-desc { margin: 0; padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--border); font-size: 15px; line-height: 1.45; color: var(--text) !important; }
+.det-linha { align-items: flex-start; padding-block: 15px; font-size: 15px; }
+.det-linha .linha-val { flex: 1; text-align: right; }
+.det .btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.linha-ic { flex: none; color: var(--primary); }
+a.linha > span:nth-child(2), button.linha:not(.linha-btn) > span:nth-child(2) { flex: 1; }
 
 /* Hoje: o que acompanha o treino do dia */
 .td-extra { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-2); }
@@ -338,4 +349,11 @@ svg [hidden] { display: none; }
 @media (prefers-contrast: more) {
   .pv-plan { opacity: 0.5; }
   .pl-chip, .pv-t-ic { outline: 1px solid var(--border); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-lista .pl-dia { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .pl-dia[data-alvo="sim"] { box-shadow: inset 0 0 0 2px var(--primary); }
 }

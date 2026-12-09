@@ -1,6 +1,7 @@
 // Garmin: status do relógio, sincronizar, opções, recebidos, importar arquivos e conectar/desconectar.
 import { api } from "../api.js";
 import { icons } from "../icons.js";
+import { confirmarNovas, vaiConfirmar } from "../confirmar.js";
 import { abrirFolha, interruptor, toast } from "../ui.js";
 import { esc, haQuanto, hora, mesmoDia, num, plural } from "../util.js";
 
@@ -102,7 +103,10 @@ export async function garmin(root, ctx, _params, { sincronizarAoAbrir = false } 
     try {
       const r = await api("/api/garmin/sync", { method: "POST" });
       novo = await api("/api/telas/garmin");
-      if (botao.isConnected) toast(resumoSync(r));
+      if (botao.isConnected) {
+        if (vaiConfirmar(r)) confirmarNovas(r);
+        else toast(resumoSync(r));
+      }
     } catch (e) {
       if (botao.isConnected) toast(e.message);
       if (e.status === 422) return botao.isConnected && reabrir(); // chave recusada: mostra o aviso
@@ -137,14 +141,11 @@ export async function garmin(root, ctx, _params, { sincronizarAoAbrir = false } 
   // Desconectar, com confirmação
   root.querySelector("[data-desconectar]").addEventListener("click", () => {
     const folha = abrirFolha({
-      rotulo: "Desconectar o Garmin",
+      titulo: "Desconectar o Garmin?",
       html: `
-        <h2>Desconectar o Garmin?</h2>
-        <p>Os treinos já importados continuam aqui. As próximas corridas só chegam se você conectar de novo.</p>
-        <button type="button" class="btn btn-danger press" data-sim>Desconectar</button>
-        <button type="button" class="btn-link press" data-nao autofocus>Cancelar</button>`,
+        <p class="sheet-sub">Os treinos importados continuam aqui.</p>
+        <button type="button" class="btn btn-danger press" data-sim>Desconectar</button>`,
     });
-    folha.el.querySelector("[data-nao]").addEventListener("click", () => folha.fechar());
     folha.el.querySelector("[data-sim]").addEventListener("click", async (e) => {
       const b = e.currentTarget;
       b.disabled = true;
@@ -251,28 +252,26 @@ function desconectado() {
 function folhaConectar(g, reabrir, ctx) {
   const podeColar = g.guarda_chave;
   const folha = abrirFolha({
-    rotulo: "Conectar o Garmin",
+    titulo: "Conectar o Garmin",
     html: `
-      <h2>Conectar o Garmin</h2>
-      <p>Pela API pessoal do Garmin Connect. O app busca suas corridas, o sono, a FC de repouso e o VO₂máx.</p>
+      <p class="sheet-sub">Corridas, sono, FC de repouso e VO₂máx pela API pessoal do Garmin Connect.</p>
       ${g.chave_no_servidor ? `
         <button type="button" class="btn press" data-servidor style="width:100%">Usar a chave do .env</button>
         ${podeColar ? '<span class="sheet-ou" aria-hidden="true">ou cole outra chave</span>' : ""}` : ""}
       ${podeColar ? `
-        <form class="stack" style="gap:12px;width:100%;text-align:left" data-form novalidate>
-          <label class="field">Chave da API pessoal
-            <input type="password" name="chave" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" ${g.chave_no_servidor ? "" : "autofocus"}>
-          </label>
+        <form class="sheet-form" data-form novalidate>
+          <div class="grupo">
+            <label class="linha"><span>Chave</span>
+              <input type="password" name="chave" placeholder="Cole a chave da API" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" ${g.chave_no_servidor ? "" : "autofocus"}></label>
+          </div>
+          <p class="grupo-nota">Guardada criptografada.</p>
           <p class="form-error" data-erro role="alert" hidden></p>
           <button type="submit" class="btn${g.chave_no_servidor ? "-outline" : ""} press" style="width:100%;justify-content:center">Conectar</button>
-          <span class="muted" style="font-size:12px;text-align:center">A chave fica guardada criptografada.</span>
         </form>` : `
         <p class="form-error">Este servidor ainda não guarda chaves: configure a TOKEN_ENCRYPTION_KEY no .env.</p>`}
-      ${g.oauth ? '<button type="button" class="btn-link press" data-oauth>Entrar com a conta Garmin</button>' : ""}
-      <button type="button" class="btn-link press" data-nao>Cancelar</button>`,
+      ${g.oauth ? '<button type="button" class="btn-link press" data-oauth>Entrar com a conta Garmin</button>' : ""}`,
   });
   const el = folha.el;
-  el.querySelector("[data-nao]").addEventListener("click", () => folha.fechar());
 
   const erro = el.querySelector("[data-erro]");
   async function conectar(corpo, botao) {

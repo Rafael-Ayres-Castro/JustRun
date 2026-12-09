@@ -16,7 +16,9 @@ from app.repo import profiles as profiles_repo
 from app.repo import social as social_repo
 from app.calc import agregados as ag
 from app.deps import get_tz
-from app.schemas import (CopiarSemanaIn, GoalIn, GoalPatch, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn,
+from app import mover
+from app.repo import runs as runs_repo
+from app.schemas import (CopiarSemanaIn, GoalIn, GoalPatch, MoverIn, PlannedIn, PlannedPatch, ProfilePatch, ShoeIn,
                          ShoePatch)
 
 router = APIRouter(prefix="/api")
@@ -127,6 +129,22 @@ def copiar_semana(dados: CopiarSemanaIn, user: CurrentUser = Depends(get_current
         raise HTTPException(422, "Escolha uma semana diferente da de origem")
     n = planos.copiar_semana(conn, user.id, ag.meia_noite(de, tz), [ag.meia_noite(p, tz) for p in para], tz)
     return {"criados": n}
+
+
+@router.post("/planned/mover", tags=["planejados"])
+def mover_treino(dados: MoverIn, user: CurrentUser = Depends(get_current_user),
+                 conn: Connection = Depends(get_conn, scope="function"), tz: ZoneInfo = Depends(get_tz)):
+    """Arrastar no plano para outro dia. Uma corrida feita não vai para o futuro (422)."""
+    run = None
+    if dados.corrida:
+        run = _ou_404(runs_repo.obter(conn, user.id, dados.corrida), "Treino")
+    try:
+        if dados.planejado:
+            p = _ou_404(c.obter(conn, planned_workouts, user.id, dados.planejado), "Treino planejado")
+            return {"planejado": mover.mover_planejado(conn, user.id, tz, p, dados.dia, run)}
+        return {"corrida": mover.mover_corrida(conn, user.id, tz, run, dados.dia)}
+    except mover.NaoPode as e:
+        raise HTTPException(422, str(e)) from None
 
 
 @router.patch("/planned/{planned_id}", tags=["planejados"])

@@ -104,9 +104,8 @@ function estatisticas(r) {
 async function compartilhar(r) {
   const texto = `${r.title}: ${km(r.distance_m)} km em ${duracao(r.duration_s)} (${ritmo(r.avg_pace_s_per_km)}/km)`;
   const f = abrirFolha({
-    rotulo: "Compartilhar treino",
+    titulo: "Compartilhar",
     html: `
-      <h2>Compartilhar</h2>
       <div class="cartao-previa" data-previa><span class="spinner" aria-hidden="true"></span></div>
       <button type="button" class="btn press" data-imagem disabled>${icons.image({ size: 20 })}Compartilhar imagem</button>
       <button type="button" class="btn-link press" data-texto>${icons.copy({ size: 18 })}&nbsp;Copiar resumo</button>`,

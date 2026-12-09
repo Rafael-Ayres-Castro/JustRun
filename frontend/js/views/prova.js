@@ -304,13 +304,13 @@ async function mudarPlano(p, corpo, msg, recarregar, botao) {
 
 function folhaAlvo(p, recarregar) {
   const f = abrirFolha({
-    rotulo: "Tempo alvo",
+    titulo: "Tempo alvo",
     html: `
-      <h2>Tempo alvo</h2>
-      <p>Todos os ritmos dos treinos que ainda vão acontecer são recalculados a partir dele.</p>
       <form class="sheet-form" novalidate>
-        <label class="field">Tempo na prova (h:mm:ss)<input name="t" inputmode="numeric" value="${duracao(p.target_time_s)}" autocomplete="off"></label>
-        <p class="muted" style="margin:0;font-size:14px" data-prev aria-live="polite"></p>
+        <div class="grupo">
+          <label class="linha"><span>Tempo na prova</span><input name="t" inputmode="numeric" value="${duracao(p.target_time_s)}" placeholder="1:30:00" autocomplete="off"></label>
+        </div>
+        <p class="grupo-nota" data-prev aria-live="polite"></p>
         <p class="form-error" role="alert" data-erro hidden></p>
         <button type="submit" class="btn press">Salvar</button>
       </form>`,
@@ -319,7 +319,7 @@ function folhaAlvo(p, recarregar) {
   const prev = form.querySelector("[data-prev]");
   const mostrar = () => {
     const s = lerDuracao(form.elements.t.value);
-    prev.textContent = s ? `Ritmo de prova: ${ritmo(s / (p.race_distance_m / 1000))}/km` : "";
+    prev.textContent = s ? `Ritmo de prova ${ritmo(s / (p.race_distance_m / 1000))}/km · os treinos futuros acompanham` : "Os treinos futuros acompanham";
   };
   form.elements.t.addEventListener("input", mostrar);
   mostrar();
@@ -339,14 +339,15 @@ function folhaAlvo(p, recarregar) {
 
 function folhaData(p, recarregar) {
   const f = abrirFolha({
-    rotulo: "Data da prova",
+    titulo: "Data da prova",
     html: `
-      <h2>Data da prova</h2>
-      <p>A prova é no domingo da última semana. Todos os treinos andam junto com a data.</p>
       <form class="sheet-form" novalidate>
-        <label class="field">Domingo da prova<input name="d" type="date" value="${p.race_date}"></label>
+        <div class="grupo">
+          <label class="linha"><span>Domingo</span><input name="d" type="date" value="${p.race_date}"></label>
+        </div>
+        <p class="grupo-nota">Os treinos andam junto.</p>
         <p class="form-error" role="alert" data-erro hidden></p>
-        <button type="submit" class="btn press">Mudar a data</button>
+        <button type="submit" class="btn press">Salvar</button>
       </form>`,
   });
   const form = f.el.querySelector("form");
@@ -365,15 +366,16 @@ function folhaData(p, recarregar) {
 
 function folhaTeste(p, t, recarregar) {
   const f = abrirFolha({
-    rotulo: t.nome,
+    titulo: t.nome,
     html: `
-      <h2>${esc(t.nome)}</h2>
-      <p>O tempo dos ${num(t.distancia_m / 1000, 0)} km, sem o aquecimento. ${t.auto_s ? `Da corrida do Garmin: <b class="num">${duracao(t.auto_s)}</b>.` : ""}</p>
       <form class="sheet-form" novalidate>
-        <label class="field">Tempo (mm:ss ou h:mm:ss)<input name="t" inputmode="numeric" value="${t.fonte === "manual" ? duracao(t.tempo_s) : ""}" placeholder="${t.chave === "5k" ? "20:30" : t.chave === "10k" ? "42:00" : "1:05:00"}" autocomplete="off"></label>
+        <div class="grupo">
+          <label class="linha"><span>Tempo nos ${num(t.distancia_m / 1000, 0)} km</span><input name="t" inputmode="numeric" value="${t.fonte === "manual" ? duracao(t.tempo_s) : ""}" placeholder="${t.chave === "5k" ? "20:30" : t.chave === "10k" ? "42:00" : "1:05:00"}" autocomplete="off"></label>
+        </div>
+        <p class="grupo-nota">Sem o aquecimento.${t.auto_s ? ` Garmin: ${duracao(t.auto_s)}.` : ""}</p>
         <p class="form-error" role="alert" data-erro hidden></p>
         <button type="submit" class="btn press">Salvar</button>
-        ${t.fonte === "manual" ? `<button type="button" class="btn-link press" data-limpar>${t.auto_s ? "Usar o tempo do Garmin" : "Apagar o tempo digitado"}</button>` : ""}
+        ${t.fonte === "manual" ? `<div class="grupo"><button type="button" class="linha linha-btn${t.auto_s ? "" : " perigo"}" data-limpar>${t.auto_s ? "Usar o tempo do Garmin" : "Apagar o tempo digitado"}</button></div>` : ""}
       </form>`,
   });
   const form = f.el.querySelector("form");
@@ -396,14 +398,11 @@ function folhaTeste(p, t, recarregar) {
 
 function folhaApagar(p, recarregar) {
   const f = abrirFolha({
-    rotulo: "Apagar o plano",
+    titulo: "Apagar o plano?",
     html: `
-      <h2>Apagar o plano?</h2>
-      <p>Os ${p.total_treinos} treinos planejados saem do app. As corridas feitas continuam no histórico, e a meta de prova continua em Metas.</p>
-      <button type="button" class="btn btn-danger press" data-sim>Apagar o plano</button>
-      <button type="button" class="btn-link press" data-nao autofocus>Cancelar</button>`,
+      <p class="sheet-sub">Saem ${p.total_treinos} treinos planejados. Corridas feitas e a meta ficam.</p>
+      <button type="button" class="btn btn-danger press" data-sim>Apagar o plano</button>`,
   });
-  f.el.querySelector("[data-nao]").addEventListener("click", () => f.fechar());
   f.el.querySelector("[data-sim]").addEventListener("click", async (e) => {
     const b = e.currentTarget;
     b.disabled = true;
@@ -521,21 +520,18 @@ function folhaIa(p) {
   const DIST = [{ valor: "5k", texto: "5K" }, { valor: "10k", texto: "10K" }, { valor: "meia", texto: "Meia" }, { valor: "maratona", texto: "Maratona" }];
   let distancia = "meia";
   const f = abrirFolha({
-    rotulo: "Gerar plano com IA",
+    titulo: "Plano com IA",
     html: `
-      <h2>Gerar plano com IA <span class="pv-obra">Em construção</span></h2>
-      <p>Ainda não gera o plano. Os dados abaixo são o que a IA vai usar.</p>
-      <form class="sheet-form folha-alta" novalidate>
+      <p class="sheet-sub"><span class="pv-obra">Em construção</span></p>
+      <form class="sheet-form" novalidate>
         ${segmentado({ rotulo: "Distância", opcoes: DIST, atual: distancia, cls: "seg-cheio" })}
-        <div class="grid-2">
-          <label class="field">Data da prova<input name="data" type="date" value="${p ? p.race_date : ""}"></label>
-          <label class="field">Tempo alvo<input name="alvo" inputmode="numeric" placeholder="1:30:00" value="${p ? duracao(p.target_time_s) : ""}" autocomplete="off"></label>
+        <div class="grupo">
+          <label class="linha"><span>Data da prova</span><input name="data" type="date" value="${p ? p.race_date : ""}"></label>
+          <label class="linha"><span>Tempo alvo</span><input name="alvo" inputmode="numeric" placeholder="1:30:00" value="${p ? duracao(p.target_time_s) : ""}" autocomplete="off"></label>
+          <label class="linha"><span>Dias por semana</span><input name="dias" inputmode="numeric" value="4" autocomplete="off"></label>
+          <label class="linha"><span>Km por semana hoje</span><input name="km" inputmode="decimal" placeholder="30" autocomplete="off"></label>
+          <label class="linha"><textarea name="obs" rows="2" maxlength="2000" aria-label="Observações" placeholder="Observações"></textarea></label>
         </div>
-        <div class="grid-2">
-          <label class="field">Dias por semana<input name="dias" inputmode="numeric" value="4" autocomplete="off"></label>
-          <label class="field">Km por semana hoje<input name="km" inputmode="decimal" placeholder="30" autocomplete="off"></label>
-        </div>
-        <label class="field">Observações<textarea name="obs" rows="2" maxlength="2000" placeholder="Ex.: não corro às segundas; joelho sensível em descidas"></textarea></label>
         <p class="pv-ia-msg" role="status" data-msg hidden></p>
         <button type="submit" class="btn press">Gerar plano</button>
       </form>`,

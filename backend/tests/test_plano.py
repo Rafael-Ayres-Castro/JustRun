@@ -267,3 +267,65 @@ def test_balanco_evoluiu_e_melhorar():
 
     vazio = bal.balanco([], SP, agora)
     assert vazio["evoluiu"] == [] and vazio["melhorar"][0]["icone"] == "alerta"
+
+
+# ---------------------------------------------------------------- mover de dia (arrastar no plano)
+
+def _plano_itens(c, semana: date) -> dict:
+    d = c.get(f"/api/telas/plano?semana={semana}", headers=H).json()
+    return {x["data"]: x for x in d["dias"]}
+
+
+def test_mover_planejado_mantem_horario(c):
+    hoje = _hoje()
+    seg = hoje - timedelta(days=hoje.weekday())
+    alvo = seg + timedelta(days=6)
+    p = _planejar(c, seg + timedelta(days=5), scheduled_for=datetime.combine(seg + timedelta(days=5), time(18, 30), SP).isoformat())
+    r = c.post("/api/planned/mover", json={"planejado": p["id"], "dia": str(alvo)}, headers=H)
+    assert r.status_code == 200, r.text
+    quando = datetime.fromisoformat(r.json()["planejado"]["scheduled_for"]).astimezone(SP)
+    assert (quando.date(), quando.hour, quando.minute) == (alvo, 18, 30)
+    assert [i["id"] for i in _plano_itens(c, seg)[str(alvo)]["itens"]] == [p["id"]]
+
+
+def test_mover_feito_leva_a_corrida_e_recusa_o_futuro(c):
+    hoje = _hoje()
+    ontem, anteontem = hoje - timedelta(days=1), hoje - timedelta(days=2)
+    p = _planejar(c, anteontem)
+    run = _correr(c, anteontem)
+    assert c.get(f"/api/planned?pendentes=true").json() == []  # a corrida cumpriu o planejado
+    r = c.post("/api/planned/mover", json={"planejado": p["id"], "corrida": run["id"], "dia": str(ontem)}, headers=H)
+    assert r.status_code == 200, r.text
+    run2 = c.get(f"/api/runs/{run['id']}").json()
+    inicio = datetime.fromisoformat(run2["started_at"]).astimezone(SP)
+    assert (inicio.date(), inicio.hour) == (ontem, 7)
+    assert r.json()["planejado"]["completed_run_id"] == run["id"]
+
+    futuro = hoje + timedelta(days=2)
+    r = c.post("/api/planned/mover", json={"planejado": p["id"], "dia": str(futuro)}, headers=H)
+    assert r.status_code == 422
+    # nada mudou com a recusa
+    assert datetime.fromisoformat(c.get(f"/api/runs/{run['id']}").json()["started_at"]).astimezone(SP).date() == ontem
+
+
+def test_mover_corrida_refaz_o_vinculo(c):
+    hoje = _hoje()
+    d1, d2 = hoje - timedelta(days=3), hoje - timedelta(days=1)
+    p1 = _planejar(c, d1)
+    p2 = _planejar(c, d2, title="Tempo", run_type="tempo")
+    run = _correr(c, d1)
+    r = c.post("/api/planned/mover", json={"corrida": run["id"], "dia": str(d2)}, headers=H)
+    assert r.status_code == 200, r.text
+    ps = {p["id"]: p for p in c.get("/api/planned").json()}
+    assert ps[p1["id"]]["completed_run_id"] is None and ps[p2["id"]]["completed_run_id"] == run["id"]
+
+
+def test_patch_da_data_da_corrida_refaz_o_vinculo(c):
+    hoje = _hoje()
+    d1, d2 = hoje - timedelta(days=4), hoje - timedelta(days=2)
+    p1, p2 = _planejar(c, d1), _planejar(c, d2)
+    run = _correr(c, d1)
+    r = c.patch(f"/api/runs/{run['id']}", json={"started_at": _as(d2, 7), "run_type": "longao"}, headers=H)
+    assert r.status_code == 200, r.text
+    ps = {p["id"]: p for p in c.get("/api/planned").json()}
+    assert ps[p1["id"]]["completed_run_id"] is None and ps[p2["id"]]["completed_run_id"] == run["id"]

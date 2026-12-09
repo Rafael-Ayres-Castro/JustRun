@@ -229,6 +229,20 @@ class PlannedPatch(_Entrada):
         return self
 
 
+class MoverIn(_Entrada):
+    """Arrastar no plano: o planejado (com a corrida que o cumpriu, se houver) ou uma corrida
+    fora do plano vai para `dia`, no mesmo horário local."""
+    dia: date
+    planejado: uuid.UUID | None = None
+    corrida: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _algum(self):
+        if not self.planejado and not self.corrida:
+            raise ValueError("informe o planejado ou a corrida")
+        return self
+
+
 class CopiarSemanaIn(_Entrada):
     """Copia os treinos da semana `de` (segunda-feira) para cada semana de `para`, no mesmo
     dia da semana e horário. Dias que já têm treino planejado ficam como estão."""

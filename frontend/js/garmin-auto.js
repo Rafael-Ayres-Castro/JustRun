@@ -5,6 +5,7 @@
 // Quem precisa saber (o botão, o ponto do Garmin na Hoje) ouve "justrun:sync" em window,
 // com detail = { estado: "rodando" | "ok" | "erro", resumo?, erro? }.
 import { api } from "./api.js";
+import { vaiConfirmar } from "./confirmar.js";
 import { toast } from "./ui.js";
 import { plural } from "./util.js";
 
@@ -47,8 +48,11 @@ export function sincronizar({ manual = false } = {}) {
   rodando = api("/api/garmin/sync", { method: "POST" })
     .then((r) => {
       const frase = fraseDoResumo(r);
-      if (frase) toast(frase);
-      else if (manual) toast("Tudo em dia com o Garmin.");
+      // corrida nova: a folha de confirmar (js/confirmar.js) já mostra o que chegou
+      if (!vaiConfirmar(r)) {
+        if (frase) toast(frase);
+        else if (manual) toast("Tudo em dia com o Garmin.");
+      }
       avisar({ estado: "ok", resumo: r });
       return r;
     })

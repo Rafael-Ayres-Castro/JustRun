@@ -190,6 +190,15 @@ def cliente_da_conexao(g: dict, settings: Settings) -> ClientePersonalApi:
     return ClientePersonalApi(chave, token, g["token_expires_at"] if token else None)
 
 
+NOVAS_PARA_CONFIRMAR = 10
+
+
+def _nova(r: Resultado) -> dict:
+    from app.telas import miniatura, resumo as resumo_corrida  # telas importa este módulo indiretamente
+    return resumo_corrida(r.run) | {"percurso": miniatura(r.run.get("route_polyline")),
+                                    "planejado": r.planejado["title"] if r.planejado else None}
+
+
 def resumo(resultados: list[Resultado], dias_saude: int = 0, restantes: int = 0) -> dict:
     conta = {s: sum(1 for r in resultados if r.status == s) for s in ("novo", "juntado", "repetido", "ignorado")}
     return {
@@ -198,6 +207,9 @@ def resumo(resultados: list[Resultado], dias_saude: int = 0, restantes: int = 0)
         "itens": conta["novo"] + conta["juntado"] + (1 if dias_saude else 0),
         "corridas": [{"id": r.run["id"], "status": r.status} for r in resultados
                      if r.run and r.status in ("novo", "juntado")],
+        # corridas que entraram agora, para o app pedir a confirmação do dia e do tipo
+        "novas": [_nova(r) for r in sorted((r for r in resultados if r.status == "novo" and r.run),
+                                           key=lambda r: r.run["started_at"])][-NOVAS_PARA_CONFIRMAR:],
         # treinos do plano marcados como feitos nesta sincronização
         "cumpridos": [{"id": r.planejado["id"], "title": r.planejado["title"], "run_id": r.run["id"],
                        "scheduled_for": r.planejado["scheduled_for"]}

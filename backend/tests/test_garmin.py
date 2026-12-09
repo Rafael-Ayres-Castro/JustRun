@@ -252,6 +252,9 @@ def test_personal_api_sincroniza_corrida_e_saude(make_client, monkeypatch):
     j = r.json()
     assert (j["novos"], j["dias_saude"] >= 1, j["itens"] >= 2) == (1, True, True)
     run = c.get(f"/api/runs/{j['corridas'][0]['id']}").json()
+    # a corrida nova volta resumida, para o app pedir a confirmação do dia e do tipo
+    assert [n["id"] for n in j["novas"]] == [run["id"]] and j["novas"][0]["percurso"]
+    assert j["novas"][0]["title"] == "Leve" and j["novas"][0]["run_type"] == "leve"
     # totais do resumo (o que o Garmin Connect mostra) + pontos do FIT
     assert run["title"] is None and run["avg_cadence"] == 170 and run["elevation_gain_m"] == 12
     assert run["garmin_activity_id"] == 12345678901 and run["route_polyline"] and len(run["splits"]) == 5
@@ -265,7 +268,7 @@ def test_personal_api_sincroniza_corrida_e_saude(make_client, monkeypatch):
     # De novo: nada baixado outra vez, nada novo, e o token guardado é reaproveitado
     sessao.chamadas.clear()
     j2 = c.post("/api/garmin/sync", headers=H).json()
-    assert j2["novos"] == 0 and j2["itens"] == 0
+    assert j2["novos"] == 0 and j2["itens"] == 0 and j2["novas"] == []
     assert "token" not in sessao.chamadas and not any("download" in x for x in sessao.chamadas)
 
     with get_engine().begin() as conn:

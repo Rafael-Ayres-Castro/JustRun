@@ -1,8 +1,11 @@
 // O botão do meio da tab bar. O app não grava corridas: os treinos chegam do Garmin.
 // - Garmin conectado: "Sincronizar". Gira enquanto busca, vira um check verde por um instante
-//   quando termina, e a tela atual é montada de novo se chegou algo.
+//   quando termina; corrida nova abre a folha de confirmar (js/confirmar.js) e a tela atual é
+//   montada de novo se chegou algo.
 // - Sem Garmin: "Adicionar treino" (lançamento manual, #/anotar/novo).
-import { mudouAlgo, sincronizar } from "./garmin-auto.js";
+import { confirmarNovas, vaiConfirmar } from "./confirmar.js";
+import { fraseDoResumo, mudouAlgo, sincronizar } from "./garmin-auto.js";
+import { toast } from "./ui.js";
 
 const OK_MS = 1400; // quanto tempo o check fica antes de voltar ao ícone de sincronizar
 
@@ -26,8 +29,17 @@ export function ligarBotaoCentral(botao, ctx) {
     if (st === "ok") {
       estado("ok");
       timerOk = setTimeout(() => estado(null), OK_MS);
-      // Corridas novas mudam Hoje, Treinos, Plano, Evolução: a tela aberta se atualiza
-      if (mudouAlgo(resumo) && ctx.me && !document.querySelector(".scrim")) ctx.recarregar();
+      // Corrida nova: primeiro a pessoa confirma o dia e o tipo; depois a tela aberta se atualiza
+      // (corridas novas mudam Hoje, Treinos, Plano, Evolução)
+      if (!mudouAlgo(resumo) || !ctx.me) return;
+      if (document.querySelector(".scrim")) {
+        // outra folha aberta: não empilha; avisa em toast o que a folha de confirmar diria
+        if (vaiConfirmar(resumo)) toast(fraseDoResumo(resumo));
+        return;
+      }
+      confirmarNovas(resumo).then(() => {
+        if (!document.querySelector(".scrim")) ctx.recarregar();
+      });
     } else {
       estado(null);
     }

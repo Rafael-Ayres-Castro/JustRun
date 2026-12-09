@@ -196,36 +196,31 @@ export function folhaMeta({ d, meta = null, aoFim }) {
   const chaveProva = (m) => String(Math.trunc(m));
 
   const dica = {
-    race_time: () => { const p = a.previsoes[chaveProva(prova)]; return p ? `Sua previsão de hoje: ${duracao(p)}.` : "Ainda sem treinos para prever esta distância."; },
-    weekly_distance: () => (a.weekly_distance != null ? `Sua média: ${num(a.weekly_distance)} km por semana (últimas 4 semanas).` : ""),
-    pace: () => (a.pace ? `Seu ritmo médio: ${ritmo(a.pace)}/km (28 dias, sem intervalados).` : ""),
-    long_run: () => (a.long_run ? `Mais longa nos últimos 28 dias: ${num(a.long_run)} km.` : ""),
+    race_time: () => { const p = a.previsoes[chaveProva(prova)]; return p ? `Previsão hoje: ${duracao(p)}` : "Ainda sem treinos para prever"; },
+    weekly_distance: () => (a.weekly_distance != null ? `Média hoje: ${num(a.weekly_distance)} km por semana` : ""),
+    pace: () => (a.pace ? `Ritmo médio hoje: ${ritmo(a.pace)}/km` : ""),
+    long_run: () => (a.long_run ? `Maior corrida em 28 dias: ${num(a.long_run)} km` : ""),
   };
   const tempoIni = meta?.target_time_s ? duracao(meta.target_time_s) : "";
   const hoje = isoDia(new Date());
 
   const f = abrirFolha({
-    rotulo: meta ? "Editar meta" : "Nova meta",
+    titulo: meta ? "Editar meta" : "Nova meta",
     html: `
-      <h2>${meta ? "Editar meta" : "Nova meta"}</h2>
-      <form class="sheet-form folha-alta" novalidate>
-        ${meta ? "" : `<fieldset class="pl-campo"><legend>O que você quer melhorar</legend>
-          <div class="chips" data-tipos>${Object.entries(NOMES_META).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === kind}">${t}</button>`).join("")}</div>
-        </fieldset>`}
-        <div data-k="race_time" class="stack" style="gap:14px">
-          <fieldset class="pl-campo"><legend>Distância</legend>
-            <div class="chips" data-provas>${PROVAS.map((p) => `<button type="button" class="chip press" data-v="${p.m}" aria-pressed="${p.m === prova}">${p.t}</button>`).join("")}</div>
-          </fieldset>
-          <label class="field">Tempo alvo<input name="tempo" inputmode="numeric" value="${tempoIni}" placeholder="45:00 ou 1:40:00"></label>
+      <form class="sheet-form" novalidate>
+        ${meta ? "" : `<div class="grupo grupo-chips"><div class="chips quebra" role="group" aria-label="O que melhorar" data-tipos>${Object.entries(NOMES_META).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === kind}">${t}</button>`).join("")}</div></div>`}
+        <div class="grupo">
+          <div class="grupo-chips" data-k="race_time"><div class="chips" role="group" aria-label="Distância da prova" data-provas>${PROVAS.map((p) => `<button type="button" class="chip press" data-v="${p.m}" aria-pressed="${p.m === prova}">${p.t}</button>`).join("")}</div></div>
+          <label class="linha" data-k="race_time"><span>Tempo alvo</span><input name="tempo" inputmode="numeric" value="${tempoIni}" placeholder="1:40:00"></label>
+          <label class="linha" data-k="weekly_distance"><span>Por semana</span><input name="semana" inputmode="decimal" value="${meta?.weekly_km ? num(meta.weekly_km, meta.weekly_km % 1 ? 1 : 0) : s.weekly_km}"><span class="linha-unid">km</span></label>
+          <label class="linha" data-k="pace"><span>Ritmo médio</span><input name="ritmo" inputmode="numeric" value="${ritmoCampo(meta?.target_pace_s ?? s.target_pace_s)}" placeholder="5:15"><span class="linha-unid">/km</span></label>
+          <label class="linha" data-k="long_run"><span>Numa corrida</span><input name="longao" inputmode="decimal" value="${meta?.race_distance_m && meta.kind === "long_run" ? num(meta.race_distance_m / 1000, 0) : s.long_run_km}"><span class="linha-unid">km</span></label>
+          <label class="linha"><span>Prazo</span><input name="prazo" type="date" min="${hoje}" value="${meta?.target_date ?? ""}"></label>
         </div>
-        <label class="field" data-k="weekly_distance">Km por semana<input name="semana" inputmode="decimal" value="${meta?.weekly_km ? num(meta.weekly_km, meta.weekly_km % 1 ? 1 : 0) : s.weekly_km}"></label>
-        <label class="field" data-k="pace">Ritmo médio alvo (min/km)<input name="ritmo" inputmode="numeric" value="${ritmoCampo(meta?.target_pace_s ?? s.target_pace_s)}" placeholder="5:15"></label>
-        <label class="field" data-k="long_run">Distância numa corrida (km)<input name="longao" inputmode="decimal" value="${meta?.race_distance_m && meta.kind === "long_run" ? num(meta.race_distance_m / 1000, 0) : s.long_run_km}"></label>
-        <p class="muted meta-dica" data-dica></p>
-        <label class="field">Prazo<input name="prazo" type="date" min="${hoje}" value="${meta?.target_date ?? ""}"></label>
+        <p class="grupo-nota" data-dica></p>
         <p class="form-error" data-erro role="alert" hidden></p>
         <button type="submit" class="btn press">${meta ? "Salvar" : "Criar meta"}</button>
-        ${meta ? '<button type="button" class="btn-ghost-danger press" data-arquivar>Arquivar meta</button>' : ""}
+        ${meta ? '<div class="grupo"><button type="button" class="linha linha-btn perigo" data-arquivar>Arquivar meta</button></div>' : ""}
       </form>`,
   });
 
@@ -234,7 +229,9 @@ export function folhaMeta({ d, meta = null, aoFim }) {
   const erro = form.querySelector("[data-erro]");
   const mostrar = () => {
     form.querySelectorAll("[data-k]").forEach((x) => { x.hidden = x.dataset.k !== kind; });
-    form.querySelector("[data-dica]").textContent = dica[kind]();
+    const dk = form.querySelector("[data-dica]");
+    dk.textContent = dica[kind]();
+    dk.hidden = !dk.textContent;
   };
   mostrar();
   const marcar = (grupo, v) => { for (const c of grupo.children) c.setAttribute("aria-pressed", String(c.dataset.v === String(v))); };
@@ -313,12 +310,11 @@ export function folhaMeta({ d, meta = null, aoFim }) {
 
 function folhaAnterior(g, aoFim) {
   const f = abrirFolha({
-    rotulo: g.title,
+    titulo: g.title,
     html: `
-      <h2>${esc(g.title)}</h2>
-      <p>${g.achieved_at ? `Batida em ${esc(diaMes(g.achieved_at))} de ${g.achieved_at.getFullYear()}.` : "Arquivada sem bater."} Reativar substitui a meta ativa do mesmo tipo.</p>
-      <button type="button" class="btn press" data-reativar>Reativar meta</button>
-      <button type="button" class="btn-ghost-danger press" data-apagar style="width:100%">Apagar do histórico</button>`,
+      <p class="sheet-sub">${g.achieved_at ? `Batida em ${esc(diaMes(g.achieved_at))} de ${g.achieved_at.getFullYear()}` : "Arquivada sem bater"}</p>
+      <button type="button" class="btn press" data-reativar>Reativar</button>
+      <div class="grupo"><button type="button" class="linha linha-btn perigo" data-apagar>Apagar do histórico</button></div>`,
   });
   const agir = (botao, req, msg) => botao.addEventListener("click", async () => {
     botao.disabled = true;

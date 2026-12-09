@@ -4,6 +4,7 @@
 // anterior; repetir a semana nas próximas.
 import { api } from "../api.js";
 import { reduzMovimento } from "../anim.js";
+import { ligarArrasto } from "../arrastar.js";
 import { COR_FASE, COR_TIPO, TIPOS, ritmoTexto, temHora, tituloPlanejado } from "../dominio.js";
 import { icons } from "../icons.js";
 import { abrirFolha, ligarSegmentado, segmentado, toast } from "../ui.js";
@@ -82,7 +83,7 @@ export async function plano(root, ctx) {
     } else if (direcao) {
       corpo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease" });
     }
-    if (destaque) corpo.querySelector(`[data-id="${destaque}"]`)?.setAttribute("data-novo", "");
+    if (destaque) corpo.querySelector(`[data-pid="${destaque}"]`)?.setAttribute("data-novo", "");
   };
 
   root.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => {
@@ -95,6 +96,25 @@ export async function plano(root, ctx) {
     const hoje = dataLocal(d.hoje);
     const futuro = d.dias.find((x) => dataLocal(x.data) >= hoje && !x.itens.length) ?? d.dias.find((x) => dataLocal(x.data) >= hoje);
     folhaTreino({ d, dia: (futuro ?? d.dias[0]).data, aoSalvar: salvo });
+  });
+
+  // Segurar um treino e arrastar para outro dia. Corrida feita não vai para o futuro.
+  const desligar = ligarArrasto(corpo, {
+    seletor: ".pl-item[data-arrasta]",
+    pode: (el, dia) => el.dataset.arrasta === "planejado" || dataLocal(dia) <= dataLocal(d.hoje),
+    soltar: async (el, dia) => {
+      const corpoReq = { dia };
+      if (el.dataset.pid) corpoReq.planejado = el.dataset.pid;
+      if (el.dataset.run) corpoReq.corrida = el.dataset.run;
+      const dt = dataLocal(dia);
+      try {
+        await api("/api/planned/mover", { method: "POST", body: corpoReq });
+        toast(`Movido para ${DIAS[dt.getDay()].toLowerCase()}, ${dt.getDate()}.`);
+      } catch (e) {
+        if (e.name !== "AbortError") toast(e.message);
+      }
+      atualizar({ destaque: el.dataset.pid ?? null });
+    },
   });
 
   corpo.addEventListener("click", async (ev) => {
@@ -124,6 +144,7 @@ export async function plano(root, ctx) {
     }
     if (ac.dataset.acao === "repetir") folhaRepetir(d, () => atualizar());
   });
+  return desligar;
 }
 
 // ---------------------------------------------------------------- textos de data
@@ -257,14 +278,15 @@ function item(it) {
     </span>
     ${statusItem(it)}`;
   // Feito: abre o treino; os outros abrem a folha para editar
+  // data-arrasta: segurar e arrastar muda o dia (o feito leva a corrida junto)
   return it.status === "feito"
-    ? `<a class="pl-item press" href="#/treino/${esc(it.run.id)}" data-status="feito" aria-label="${esc(it.title)}, feito: ver treino">${corpo}${icons.next({ size: 16 })}</a>`
-    : `<button type="button" class="pl-item press" data-id="${esc(it.id)}" data-status="${it.status}">${corpo}</button>`;
+    ? `<a class="pl-item press" href="#/treino/${esc(it.run.id)}" data-status="feito" data-arrasta="feito" data-pid="${esc(it.id)}" data-run="${esc(it.run.id)}" aria-label="${esc(it.title)}, feito: ver treino">${corpo}${icons.next({ size: 16 })}</a>`
+    : `<button type="button" class="pl-item press" data-id="${esc(it.id)}" data-status="${it.status}" data-arrasta="planejado" data-pid="${esc(it.id)}">${corpo}</button>`;
 }
 
 function extra(r) {
   return `
-    <a class="pl-item press" href="#/treino/${esc(r.id)}" data-status="extra">
+    <a class="pl-item press" href="#/treino/${esc(r.id)}" data-status="extra" data-arrasta="corrida" data-run="${esc(r.id)}">
       <span class="pl-cor" style="--c:${COR_TIPO[r.run_type]}" aria-hidden="true"></span>
       <span class="pl-main"><span class="pl-tit">${esc(r.title)}</span>
         <span class="pl-real">${km(r.distance_m)} km${r.avg_pace_s_per_km ? ` · ${ritmo(r.avg_pace_s_per_km)}/km` : ""} <span class="pl-cmp">fora do plano</span></span></span>
@@ -279,7 +301,7 @@ function dias(d, entrada) {
     const vazio = !x.itens.length && !x.extras.length;
     const podeAdd = dt >= hoje && vazio; // dia com treino: o "+" do topo adiciona outro
     return `
-      <li class="pl-dia"${x.hoje ? ' data-hoje=""' : ""}>
+      <li class="pl-dia" data-dia="${esc(x.data)}"${x.hoje ? ' data-hoje=""' : ""}>
         <div class="pl-data${x.passado ? " passado" : ""}" aria-hidden="true"><span>${esc(x.rotulo)}</span><b class="num">${dt.getDate()}</b></div>
         <div class="pl-itens">
           <span class="sr-only">${esc(DIAS[dt.getDay()])}, ${dt.getDate()}${x.hoje ? " (hoje)" : ""}</span>
@@ -339,33 +361,34 @@ export function folhaDetalhe({ item: it, ctx, aoEditar = null, aoSalvar = null, 
   const teste = it.teste;
   const dicaTxt = dica(it);
 
+  const linhas = [
+    it.blocos ? [it.blocos.rotulo, `${ritmo(it.blocos.ritmo)}/km`] : null,
+    it.pace_kind === "ritmo_10k" && it.target_pace_min_s ? ["Meta do 10K", duracao(it.target_pace_min_s * 10)] : null,
+    it.zona ? [it.zona.nome, it.zona.sensacao] : null,
+    teste ? ["Teste", teste.tempo_s ? `${duracao(teste.tempo_s)} nos ${kmCurto(teste.distancia_m)} km` : "Vem do Garmin"] : null,
+    feito ? ["Feito", `${km(it.run.distance_m)} km${it.run.avg_pace_s_per_km ? ` · ${ritmo(it.run.avg_pace_s_per_km)}/km` : ""}`] : null,
+  ].filter(Boolean);
+
   const f = abrirFolha({
-    rotulo: it.title,
+    titulo: it.title,
     html: `
       <div class="det" style="--c:${COR_TIPO[it.run_type]}">
-        <span class="eyebrow">${esc(quando)}</span>
-        <h2 class="det-tit">${esc(it.title)}</h2>
+        <span class="det-quando">${esc(quando)}</span>
         <div class="det-nums">
           ${it.target_distance_m ? `<div class="stack"><span class="num det-n">${kmCurto(it.target_distance_m)}</span><span class="det-u">km</span></div>` : ""}
           ${rit ? `<div class="stack"><span class="num det-n">${esc(rit.v)}</span><span class="det-u">${esc(rit.u)}</span></div>` : ""}
         </div>
         ${desc ? `<p class="det-desc">${esc(desc)}</p>` : ""}
-        <dl class="det-lista">
-          ${it.blocos ? `<div><dt>${esc(it.blocos.rotulo)}</dt><dd class="num">${ritmo(it.blocos.ritmo)}/km</dd></div>` : ""}
-          ${it.pace_kind === "ritmo_10k" && it.target_pace_min_s ? `<div><dt>Meta do 10K</dt><dd class="num">${duracao(it.target_pace_min_s * 10)}</dd></div>` : ""}
-          ${it.zona ? `<div><dt>Sensação · ${esc(it.zona.nome)}</dt><dd>${esc(it.zona.sensacao)}</dd></div>` : ""}
-          ${teste ? `<div><dt>Resultado do teste</dt><dd>${teste.tempo_s ? `<b class="num">${duracao(teste.tempo_s)}</b> nos ${kmCurto(teste.distancia_m)} km${teste.fonte === "manual" ? " (digitado)" : ""}` : "Entra sozinho quando a corrida chegar do Garmin."}</dd></div>` : ""}
-          ${feito ? `<div><dt>Feito</dt><dd class="num">${km(it.run.distance_m)} km${it.run.avg_pace_s_per_km ? ` · ${ritmo(it.run.avg_pace_s_per_km)}/km` : ""}</dd></div>` : ""}
-        </dl>
-        ${dicaTxt ? `<p class="det-dica">${esc(dicaTxt)}</p>` : ""}
-        <div class="stack" style="gap:10px">
-          ${feito ? `<a href="#/treino/${esc(it.run.id)}" class="btn press">Ver treino</a>` : ""}
-          ${podeLancar ? `<a href="#/anotar/novo/${esc(it.id)}" class="btn press">${icons.plus({ size: 18 })}Lançar este treino</a>` : ""}
-          ${teste ? `<a href="#/prova" class="btn-outline press" style="justify-content:center">Testes e previsão</a>` : ""}
-          ${linkPlano ? `<a href="#/plano" class="btn-outline press" style="justify-content:center">${icons.calendar({ size: 18 })}Ver no plano</a>` : ""}
-          ${aoEditar ? `<button type="button" class="btn-outline press" style="justify-content:center" data-editar>${icons.pencil({ size: 18 })}Editar</button>` : ""}
-          ${aoSalvar ? '<button type="button" class="btn-ghost-danger press" data-apagar>Apagar treino</button>' : ""}
-        </div>
+        ${linhas.length ? `<div class="grupo">${linhas.map(([a, b]) => `<div class="linha det-linha"><span>${esc(a)}</span><span class="linha-val">${esc(b)}</span></div>`).join("")}</div>` : ""}
+        ${dicaTxt ? `<p class="grupo-nota" style="margin-top:-8px!important">${esc(dicaTxt)}</p>` : ""}
+        ${feito ? `<a href="#/treino/${esc(it.run.id)}" class="btn press">Ver treino</a>` : ""}
+        ${podeLancar ? `<a href="#/anotar/novo/${esc(it.id)}" class="btn press">${icons.plus({ size: 18 })}Lançar este treino</a>` : ""}
+        ${teste || linkPlano || aoEditar || aoSalvar ? `<div class="grupo">
+          ${teste ? `<a href="#/prova" class="linha">${icons.flag({ size: 20, cls: "linha-ic" })}<span>Testes e previsão</span><span class="linha-seta">${icons.next({ size: 16 })}</span></a>` : ""}
+          ${linkPlano ? `<a href="#/plano" class="linha">${icons.calendar({ size: 20, cls: "linha-ic" })}<span>Ver no plano</span><span class="linha-seta">${icons.next({ size: 16 })}</span></a>` : ""}
+          ${aoEditar ? `<button type="button" class="linha" data-editar>${icons.pencil({ size: 20, cls: "linha-ic" })}<span>Editar</span><span class="linha-seta">${icons.next({ size: 16 })}</span></button>` : ""}
+          ${aoSalvar ? '<button type="button" class="linha linha-btn perigo" data-apagar>Apagar treino</button>' : ""}
+        </div>` : ""}
       </div>`,
   });
   f.el.querySelector("[data-editar]")?.addEventListener("click", () => {
@@ -402,30 +425,30 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
   const tituloAuto = !item || item.title === tituloPlanejado(item.run_type, item.target_distance_m / 1000 || 0);
 
   const f = abrirFolha({
-    rotulo: item ? "Editar treino" : "Novo treino",
+    titulo: item ? "Editar treino" : "Novo treino",
     html: `
-      <h2>${item ? "Editar treino" : "Novo treino"}</h2>
-      <form class="sheet-form folha-alta" novalidate>
-        <fieldset class="pl-campo"><legend>Dia</legend>
-          <div class="chips" data-dias>${diasOk.map((x) => `<button type="button" class="chip press" data-v="${x.data}" aria-pressed="${x.data === diaSel}">${esc(x.rotulo)} ${dataLocal(x.data).getDate()}</button>`).join("")}</div>
-        </fieldset>
-        <fieldset class="pl-campo"><legend>Tipo</legend>
-          <div class="chips" data-tipos>${Object.entries(TIPOS).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}</div>
-        </fieldset>
-        <div class="grid-2">
-          <label class="field">Distância (km)<input name="km" inputmode="decimal" value="${kmIni}" placeholder="8"></label>
-          <label class="field">Horário<input name="hora" type="time" value="${item ? (temHora(item.scheduled_for) ? hora(item.scheduled_for) : "") : "06:00"}"></label>
+      <form class="sheet-form" novalidate>
+        <div class="grupo">
+          <div class="grupo-chips"><div class="chips" role="group" aria-label="Dia" data-dias>${diasOk.map((x) => `<button type="button" class="chip press" data-v="${x.data}" aria-pressed="${x.data === diaSel}">${esc(x.rotulo)} ${dataLocal(x.data).getDate()}</button>`).join("")}</div></div>
+          <label class="linha"><span>Horário</span><input name="hora" type="time" value="${item ? (temHora(item.scheduled_for) ? hora(item.scheduled_for) : "") : "06:00"}"></label>
         </div>
-        <div class="grid-2">
-          <label class="field">Ritmo de (min/km)<input name="p1" inputmode="numeric" value="${ritmoCampo(p1)}" placeholder="5:20"></label>
-          <label class="field">até<input name="p2" inputmode="numeric" value="${ritmoCampo(p2)}" placeholder="5:35"></label>
+        <div class="grupo">
+          <div class="grupo-chips"><div class="chips" role="group" aria-label="Tipo" data-tipos>${Object.entries(TIPOS).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}</div></div>
+          <label class="linha"><span>Distância</span><input name="km" inputmode="decimal" value="${kmIni}" placeholder="8"><span class="linha-unid">km</span></label>
+          <div class="linha"><span>Ritmo</span>
+            <input name="p1" inputmode="numeric" value="${ritmoCampo(p1)}" placeholder="5:20" aria-label="Ritmo de">
+            <span class="linha-unid">–</span>
+            <input name="p2" inputmode="numeric" value="${ritmoCampo(p2)}" placeholder="5:35" aria-label="Ritmo até" style="flex:0 0 2.6em">
+            <span class="linha-unid">/km</span></div>
         </div>
-        <label class="field">Nome<input name="titulo" maxlength="120" value="${tituloAuto ? "" : esc(item.title)}" placeholder="${esc(tituloPlanejado(tipo, lerNumero(kmIni)))}"></label>
-        <label class="field">Local<input name="local" maxlength="120" value="${esc(item?.location ?? "")}" placeholder="Opcional"></label>
-        <label class="field">Observações<textarea name="notas" maxlength="2000" rows="2" placeholder="Ex.: 6×800 m com 2 min de trote">${esc(item?.notes ?? "")}</textarea></label>
+        <div class="grupo">
+          <label class="linha"><span>Nome</span><input name="titulo" maxlength="120" value="${tituloAuto ? "" : esc(item.title)}" placeholder="${esc(tituloPlanejado(tipo, lerNumero(kmIni)))}"></label>
+          <label class="linha"><span>Local</span><input name="local" maxlength="120" value="${esc(item?.location ?? "")}" placeholder="Opcional"></label>
+          <label class="linha"><textarea name="notas" maxlength="2000" rows="2" aria-label="Observações" placeholder="Observações">${esc(item?.notes ?? "")}</textarea></label>
+        </div>
         <p class="form-error" data-erro role="alert" hidden></p>
-        <button type="submit" class="btn press">${item ? "Salvar" : "Adicionar ao plano"}</button>
-        ${item ? '<button type="button" class="btn-ghost-danger press" data-apagar>Apagar treino</button>' : ""}
+        <button type="submit" class="btn press">${item ? "Salvar" : "Adicionar"}</button>
+        ${item ? '<div class="grupo"><button type="button" class="linha linha-btn perigo" data-apagar>Apagar treino</button></div>' : ""}
       </form>`,
   });
 
@@ -508,10 +531,9 @@ function folhaRepetir(d, aoFim) {
   const OPCOES = [1, 2, 3, 4].map((n) => ({ valor: String(n), texto: `${n} sem.` }));
   let n = 1;
   const f = abrirFolha({
-    rotulo: "Repetir semana",
+    titulo: "Repetir semana",
     html: `
-      <h2>Repetir esta semana</h2>
-      <p>Os ${d.resumo.planejados} treinos vão para as semanas seguintes, no mesmo dia e horário. Dias que já têm treino ficam como estão.</p>
+      <p class="sheet-sub">Mesmo dia e horário. Dias com treino ficam como estão.</p>
       ${segmentado({ rotulo: "Quantas semanas", opcoes: OPCOES, atual: "1" })}
       <button type="button" class="btn press" data-ok>Repetir na próxima semana</button>`,
   });

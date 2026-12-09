@@ -203,3 +203,4 @@ A `GARMIN_API_KEY` não vale no modo supabase: cada pessoa cola a própria chave
 - [x] Etapa 6: amigos (feed, curtidas, comentários, seguir), perfil com conquistas, avisos de voz e imagem para compartilhar
 - [x] Etapa 7: plano de treinos semanal, treino do dia, metas de evolução e gráficos de distância e ritmo
 - [x] Etapa 8: plano de prova (meia maratona em 27 semanas), testes com previsão, botão Sincronizar no lugar da corrida ao vivo
+- [x] Etapa 9: confirmar dia e tipo das corridas novas do Garmin, arrastar treinos no plano e folhas no estilo do iOS
