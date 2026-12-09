@@ -329,7 +329,7 @@ Trabalhe por etapas. Ao fim de cada uma:
   - `planned_workouts.test_key` (`5k`, `10k`, `15k`, `prova`) marca os testes do plano e a prova, no lugar de `run_type = 'prova'`. É preenchido a partir de `training_plans.tests` e da última semana do plano.
 - **SQLite:** `_quatro_tipos` (`db/engine.py`) converte os tipos com `ignore_check_constraints` e guarda os testes antes de refazer as tabelas. `_refazer_tabela` roda com `foreign_keys = off` fora de transação: com ela ligada, o rename reescrevia as FKs das outras tabelas para `x__antiga`.
 - **Palavras do título** (`garmin_sync.PALAVRAS_TIPO`) apontam para os quatro tipos; sem pista, fica recovery.
-- **Frontend:** `escolhaTipo()` (grade 2×2 `.tipos4`) na folha do plano e na de corrida nova; a folha de criar/editar treino do plano mostra os 7 dias da semana (`.dias7`), e dá para mover o treino para qualquer um deles. Filtros de Treinos: Todos, Recovery, Longão, Veloc., Tempo.
+- **Frontend:** `escolhaTipo()` (grade 2×2 `.tipos4`) na folha do plano e na de corrida nova; a folha de criar/editar treino do plano mostra os 7 dias da semana (`.dias7`), e dá para mover o treino para qualquer um deles. As setas acima dos dias (`.sem7`) trocam a semana mantendo o dia da semana; salvo em outra semana, o plano vai para ela e o toast diz o dia. Filtros de Treinos: Todos, Recovery, Longão, Veloc., Tempo.
 - **Testes:** 122 no total (`tests/test_tipos.py` converte um banco no formato antigo).
 
 ### Próxima etapa

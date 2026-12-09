@@ -91,7 +91,11 @@ export async function plano(root, ctx) {
     atualizar({ semana: isoDia(somaDias(dataLocal(d.semana), 7 * n)), direcao: n });
   }));
 
-  const salvo = (id, msg) => { toast(msg); atualizar({ destaque: id }); };
+  // Salvo em outra semana: o plano vai junto para ela, entrando pelo lado de onde veio
+  const salvo = (id, msg, semana = d.semana) => {
+    toast(msg);
+    atualizar({ semana, destaque: id, direcao: Math.sign(dataLocal(semana) - dataLocal(d.semana)) });
+  };
   $("[data-novo]").addEventListener("click", () => {
     const hoje = dataLocal(d.hoje);
     const futuro = d.dias.find((x) => dataLocal(x.data) >= hoje && !x.itens.length) ?? d.dias.find((x) => dataLocal(x.data) >= hoje);
@@ -414,6 +418,15 @@ export function folhaDetalhe({ item: it, ctx, aoEditar = null, aoSalvar = null, 
 function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
   let tipo = item?.run_type ?? "recovery";
   let diaSel = item ? isoDia(item.scheduled_for) : dia;
+  // A grade mostra uma semana (segunda a domingo); as setas trocam a semana e mantêm o dia da semana
+  const segundaDe = (iso) => { const x = dataLocal(iso); return somaDias(x, -((x.getDay() + 6) % 7)); };
+  let semIni = segundaDe(diaSel);
+  const hojeIso = d.hoje;
+  const diasDaSemana = () => Array.from({ length: 7 }, (_, i) => {
+    const dt = somaDias(semIni, i), v = isoDia(dt), h = v === hojeIso;
+    return `<button type="button" class="dia7 press" data-v="${v}" aria-pressed="${v === diaSel}"${h ? " data-hoje" : ""}
+      aria-label="${esc(DIAS[dt.getDay()])}, ${dt.getDate()} de ${esc(MESES_CURTOS[dt.getMonth()])}${h ? " (hoje)" : ""}"><span>${DIAS_CURTOS[dt.getDay()]}</span><b class="num">${dt.getDate()}</b></button>`;
+  }).join("");
   // Ritmo e título acompanham o tipo até a pessoa mexer neles
   let ritmoMexido = !!item?.target_pace_min_s;
   const sug = (t) => d.ritmos_sugeridos[t] ?? [];
@@ -427,11 +440,12 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
     html: `
       <form class="sheet-form" novalidate>
         <div class="grupo">
-          <div class="dias7" role="group" aria-label="Dia" data-dias>${d.dias.map((x) => {
-            const dt = dataLocal(x.data);
-            return `<button type="button" class="dia7 press" data-v="${x.data}" aria-pressed="${x.data === diaSel}"${x.hoje ? " data-hoje" : ""}
-              aria-label="${esc(DIAS[dt.getDay()])}, ${dt.getDate()}${x.hoje ? " (hoje)" : ""}"><span>${esc(x.rotulo)}</span><b class="num">${dt.getDate()}</b></button>`;
-          }).join("")}</div>
+          <div class="sem7">
+            <button type="button" class="sem7-seta press" data-sem="-1" aria-label="Semana anterior">${icons.back({ size: 18 })}</button>
+            <span class="sem7-tit" aria-live="polite"><b data-sem-tit></b><span data-sem-sub></span></span>
+            <button type="button" class="sem7-seta press" data-sem="1" aria-label="Próxima semana">${icons.next({ size: 18 })}</button>
+          </div>
+          <div class="dias7" role="group" aria-label="Dia" data-dias>${diasDaSemana()}</div>
           <label class="linha"><span>Horário</span><input name="hora" type="time" value="${item ? (temHora(item.scheduled_for) ? hora(item.scheduled_for) : "") : "06:00"}"></label>
         </div>
         <div class="grupo">
@@ -460,7 +474,26 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
   const marcar = (grupo, v) => { for (const c of grupo.children) c.setAttribute("aria-pressed", String(c.dataset.v === v)); };
   const atualizarNome = () => { el.titulo.placeholder = tituloPlanejado(tipo, lerNumero(el.km.value)); };
 
-  form.querySelector("[data-dias]").addEventListener("click", (e) => {
+  const grade = form.querySelector("[data-dias]");
+  const tituloSemana = () => {
+    form.querySelector("[data-sem-tit]").textContent = intervalo(semIni);
+    form.querySelector("[data-sem-sub]").textContent = relativa(semIni, dataLocal(hojeIso));
+  };
+  tituloSemana();
+  form.querySelectorAll("[data-sem]").forEach((b) => b.addEventListener("click", () => {
+    const n = Number(b.dataset.sem);
+    semIni = somaDias(semIni, 7 * n);
+    diaSel = isoDia(somaDias(dataLocal(diaSel), 7 * n));
+    grade.innerHTML = diasDaSemana();
+    tituloSemana();
+    // a semana nova entra pelo lado da seta, como no plano
+    grade.animate(reduzMovimento()
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, transform: `translateX(${n * 24}px)` }, { opacity: 1, transform: "none" }],
+    { duration: reduzMovimento() ? 160 : 220, easing: EASE_OUT });
+  }));
+
+  grade.addEventListener("click", (e) => {
     const b = e.target.closest(".dia7");
     if (b) marcar(b.parentElement, (diaSel = b.dataset.v));
   });
@@ -508,7 +541,10 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
         ? await api(`/api/planned/${item.id}`, { method: "PATCH", body: corpo })
         : await api("/api/planned", { method: "POST", body: corpo });
       f.fechar();
-      aoSalvar(r.id, item ? "Treino atualizado." : "Treino adicionado ao plano.");
+      const dt = dataLocal(diaSel);
+      const outra = isoDia(segundaDe(diaSel)) !== d.semana;
+      aoSalvar(r.id, outra ? `${item ? "Treino movido" : "Treino adicionado"} para ${DIAS[dt.getDay()].toLowerCase()}, ${dt.getDate()} ${MESES_CURTOS[dt.getMonth()]}.`
+        : item ? "Treino atualizado." : "Treino adicionado ao plano.", isoDia(segundaDe(diaSel)));
     } catch (er) {
       botao.disabled = false;
       falhar(er.message);

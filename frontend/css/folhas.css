@@ -139,6 +139,20 @@ a.linha, button.linha:not(.linha-btn) { width: 100%; border: 0; background: none
 .dia7[aria-pressed="true"] { background: var(--primary); color: #fff; }
 .dia7[aria-pressed="true"] span, .dia7[aria-pressed="true"] b { color: #fff; }
 
+/* Semana mostrada na grade de dias: ‹ 7 – 13 dez › (trocar leva o treino para outra semana) */
+.sem7 { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 8px 8px 0; }
+.sem7-seta {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none;
+  display: grid; place-items: center; color: var(--primary);
+  transition: transform 160ms var(--ease-out), background-color 150ms ease;
+}
+.sem7-seta:active { background: #F2F5FA; }
+.sem7-tit { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2; }
+.sem7-tit b { font-size: 15px; font-weight: 700; }
+.sem7-tit span { font-size: 12px; color: var(--text-2); }
+.sem7 + .dias7 { padding-top: 4px; }
+.sem7 + .dias7::before { content: none; }
+
 /* Os quatro tipos numa grade 2×2, cada um com a cor dele */
 .tipos4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 16px; }
 .tipo4 {
@@ -184,7 +198,7 @@ a.linha, button.linha:not(.linha-btn) { width: 100%; border: 0; background: none
 @media (prefers-reduced-motion: reduce) {
   /* sem subir: a folha aparece e some com o esmaecer do fundo */
   .sheet, .scrim[data-open] .sheet { transform: none; transition: none; }
-  .nova-passos span, .dia7, .tipo4 { transition: none; }
+  .nova-passos span, .dia7, .tipo4, .sem7-seta { transition: none; }
 }
 
 @media (prefers-reduced-transparency: reduce) {

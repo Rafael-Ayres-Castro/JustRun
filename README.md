@@ -204,4 +204,4 @@ A `GARMIN_API_KEY` não vale no modo supabase: cada pessoa cola a própria chave
 - [x] Etapa 7: plano de treinos semanal, treino do dia, metas de evolução e gráficos de distância e ritmo
 - [x] Etapa 8: plano de prova (meia maratona em 27 semanas), testes com previsão, botão Sincronizar no lugar da corrida ao vivo
 - [x] Etapa 9: confirmar dia e tipo das corridas novas do Garmin, arrastar treinos no plano e folhas no estilo do iOS
-- [x] Etapa 10: só quatro tipos de treino (Recovery, Longão, Velocidade, Tempo run) e escolha de qualquer dia da semana ao editar um treino do plano
+- [x] Etapa 10: só quatro tipos de treino (Recovery, Longão, Velocidade, Tempo run) e escolha de qualquer dia, inclusive de outra semana, ao editar um treino do plano
