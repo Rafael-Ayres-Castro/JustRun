@@ -81,13 +81,13 @@ def baldes(periodo: str, hoje: date) -> list[tuple[date, date, str]]:
 
 
 def volume_e_ritmo(runs: Sequence[dict], intervalos: Sequence[tuple[date, date, str]], tz: ZoneInfo) -> list[dict]:
-    """Km e ritmo médio de cada balde. O ritmo ignora intervalados (os tiros distorcem a média)
+    """Km e ritmo médio de cada balde. O ritmo ignora os treinos de velocidade (os tiros distorcem a média)
     e repete o do balde anterior quando não houve corrida."""
     pontos = []
     ultimo = None
     for ini, fim, rot in intervalos:
         rs = [r for r in runs if ini <= dia_local(r["started_at"], tz) < fim]
-        sem_tiro = [r for r in rs if r["run_type"] != "intervalado"]
+        sem_tiro = [r for r in rs if r["run_type"] != "velocidade"]
         d = sum(r["distance_m"] for r in sem_tiro)
         t = sum(r["duration_s"] for r in sem_tiro)
         ultimo = ritmo(d, t) or ultimo

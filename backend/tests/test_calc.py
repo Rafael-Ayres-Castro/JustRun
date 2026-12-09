@@ -132,7 +132,7 @@ def _run(i, tipo, km, pace, dias, hr=None):
 
 def test_treino_parecido_prefere_distancia_parecida():
     atual = _run("a", "tempo", 8, 290, 0, 158)
-    anteriores = [_run("b", "tempo", 4, 280, 2), _run("c", "tempo", 8.5, 298, 9, 161), _run("d", "leve", 8, 330, 1)]
+    anteriores = [_run("b", "tempo", 4, 280, 2), _run("c", "tempo", 8.5, 298, 9, 161), _run("d", "recovery", 8, 330, 1)]
     p = m.treino_parecido(atual, anteriores)
     assert p["id"] == "c"
     c = m.comparar(atual, p)
@@ -142,7 +142,7 @@ def test_treino_parecido_prefere_distancia_parecida():
 def test_treino_parecido_cai_no_mesmo_tipo():
     atual = _run("a", "tempo", 8, 290, 0)
     assert m.treino_parecido(atual, [_run("b", "tempo", 3, 280, 2)])["id"] == "b"
-    assert m.treino_parecido(atual, [_run("d", "leve", 8, 330, 1)]) is None
+    assert m.treino_parecido(atual, [_run("d", "recovery", 8, 330, 1)]) is None
 
 
 # ---------------------------------------------------------------- agregados
@@ -170,10 +170,10 @@ def test_baldes():
     assert b12[0][0] == date(2026, 1, 1) and b12[0][2] == "j"
 
 
-def test_ritmo_do_balde_vazio_repete_o_anterior_e_ignora_intervalado():
+def test_ritmo_do_balde_vazio_repete_o_anterior_e_ignora_velocidade():
     runs = [
-        {"started_at": datetime(2026, 7, 10, 9, tzinfo=timezone.utc), "distance_m": 10000, "duration_s": 3000, "run_type": "leve"},
-        {"started_at": datetime(2026, 7, 12, 9, tzinfo=timezone.utc), "distance_m": 8000, "duration_s": 1600, "run_type": "intervalado"},
+        {"started_at": datetime(2026, 7, 10, 9, tzinfo=timezone.utc), "distance_m": 10000, "duration_s": 3000, "run_type": "recovery"},
+        {"started_at": datetime(2026, 7, 12, 9, tzinfo=timezone.utc), "distance_m": 8000, "duration_s": 1600, "run_type": "velocidade"},
     ]
     pts = ag.volume_e_ritmo(runs, ag.baldes("6M", date(2026, 12, 5)), SP)
     assert pts[0]["km"] == 18 and pts[0]["ritmo"] == 300

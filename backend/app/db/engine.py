@@ -33,9 +33,19 @@ def _completar_sqlite(engine: Engine) -> None:
     então um ADD COLUMN simples basta. As restrições delas valem pelo Postgres e pelo backend.
     """
     with engine.begin() as conn:
-        for tabela in metadata.tables.values():
-            if _checks_mudaram(conn, tabela):
+        testes = _quatro_tipos(conn)
+    # Com foreign_keys ligado, o RENAME leva as chaves estrangeiras das outras tabelas para
+    # "x__antiga" (legacy_alter_table não basta). O pragma só vale fora de transação: desliga,
+    # refaz e liga de novo depois do commit.
+    with engine.connect() as conn:
+        refazer = [t for t in metadata.tables.values() if _checks_mudaram(conn, t)]
+        if refazer:
+            conn.exec_driver_sql("pragma foreign_keys = off")
+            for tabela in refazer:
                 _refazer_tabela(conn, tabela)
+            conn.commit()
+            conn.exec_driver_sql("pragma foreign_keys = on")
+            conn.commit()
     insp = sa.inspect(engine)
     with engine.begin() as conn:
         for tabela in metadata.tables.values():
@@ -44,9 +54,52 @@ def _completar_sqlite(engine: Engine) -> None:
                 if col.name not in existentes:
                     tipo = col.type.compile(dialect=engine.dialect)
                     conn.execute(sa.text(f'alter table "{tabela.name}" add column "{col.name}" {tipo}'))
+    if testes:
+        with engine.begin() as conn:
+            for pid, chave in testes:
+                conn.execute(sa.text("update planned_workouts set test_key = :k where id = :i"), {"k": chave, "i": pid})
     for tabela in metadata.tables.values():
         for indice in tabela.indexes:
             indice.create(engine, checkfirst=True)
+
+
+# Migration 20261211000000 (só quatro tipos de treino) num SQLite que já existia
+TIPOS_ANTIGOS = {"regenerativo": "recovery", "leve": "recovery", "intervalado": "velocidade", "prova": "tempo"}
+
+
+def _quatro_tipos(conn: Connection) -> list[tuple]:
+    """Converte os tipos antigos e devolve [(id, test_key)] dos testes do plano de prova, que
+    eram marcados pelo tipo "prova" (a coluna test_key só existe depois de refazer a tabela)."""
+    tabelas = {n for (n,) in conn.execute(sa.text("select name from sqlite_master where type = 'table'"))}
+    if "planned_workouts" not in tabelas:
+        return []
+    cols = {r[1] for r in conn.execute(sa.text("pragma table_info(planned_workouts)"))}
+    testes = []
+    if "plan_week" in cols and "test_key" not in cols and "training_plans" in tabelas:
+        q = sa.text("select pw.id, pw.plan_week, tp.tests, tp.weeks from planned_workouts pw "
+                    "join training_plans tp on tp.id = pw.plan_id where pw.run_type = 'prova'")
+        for pid, semana, tests, weeks in conn.execute(q):
+            tests = json.loads(tests) if isinstance(tests, str) else tests or {}
+            weeks = json.loads(weeks) if isinstance(weeks, str) else weeks or []
+            chave = next((k for k, v in tests.items() if v.get("semana") == semana), None)
+            if chave is None and semana == len(weeks):
+                chave = "prova"
+            if chave:
+                testes.append((pid, chave))
+    antigos = ", ".join(f"'{t}'" for t in TIPOS_ANTIGOS)
+    tem_runs = "runs" in tabelas and conn.execute(sa.text(f"select 1 from runs where run_type in ({antigos}) limit 1")).first()
+    tem_pw = conn.execute(sa.text(f"select 1 from planned_workouts where run_type in ({antigos}) limit 1")).first()
+    if not (tem_runs or tem_pw):
+        return testes
+    caso = "case run_type " + " ".join(f"when '{a}' then '{n}'" for a, n in TIPOS_ANTIGOS.items()) + " else run_type end"
+    conn.execute(sa.text("pragma ignore_check_constraints = on"))  # o CHECK guardado ainda é o antigo
+    if tem_runs:
+        conn.execute(sa.text(f"update runs set run_type = {caso}"))
+    conn.execute(sa.text("update planned_workouts set run_type = 'velocidade' "
+                         "where run_type = 'prova' and pace_kind = 'maximo'"))
+    conn.execute(sa.text(f"update planned_workouts set run_type = {caso}"))
+    conn.execute(sa.text("pragma ignore_check_constraints = off"))
+    return testes
 
 
 def _sem_espacos(s: str) -> str:

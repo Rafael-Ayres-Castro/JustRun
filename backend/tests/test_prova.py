@@ -161,7 +161,7 @@ def test_teste_de_5k_vem_da_corrida_e_preve_a_meia(c):
     quarta = date.fromisoformat(plano["start_date"]) + timedelta(days=2)
     # treino manual de 8 km em 40 min: 5 km em 25:00 pela proporção
     r = c.post("/api/runs", json={"started_at": _as(quarta), "distance_m": 8000, "duration_s": 2400,
-                                  "run_type": "prova"}, headers=H)
+                                  "run_type": "velocidade"}, headers=H)
     assert r.status_code == 201
 
     t = c.get("/api/telas/prova", headers=H).json()["plano"]
@@ -188,7 +188,7 @@ def test_recovery_rapido_demais_e_tiros_sem_comparar_media(c):
     seg = date.fromisoformat(plano["start_date"])
     lim = 5400 / 21.0975 + 95
     c.post("/api/runs", json={"started_at": _as(seg + timedelta(days=1)), "distance_m": 5000,
-                              "duration_s": round(5 * (lim - 20)), "run_type": "regenerativo"}, headers=H)
+                              "duration_s": round(5 * (lim - 20)), "run_type": "recovery"}, headers=H)
     c.post("/api/runs", json={"started_at": _as(seg + timedelta(days=4)), "distance_m": 7000,
                               "duration_s": 7 * 330, "run_type": "tempo"}, headers=H)
     its = {i["title"]: i for i in _itens(_semana(c, seg))}
@@ -206,7 +206,7 @@ def test_sincronizar_diz_quais_treinos_do_plano_foram_cumpridos(c):
                   garmin_activity_id=987654321)
     with get_engine().begin() as conn:
         r = garmin_sync.gravar_atividade(conn, uid, a, SP)
-    assert r.status == "novo" and r.run["run_type"] == "regenerativo"
+    assert r.status == "novo" and r.run["run_type"] == "recovery"
     resumo = garmin_sync.resumo([r])
     assert [x["title"] for x in resumo["cumpridos"]] == ["Recovery"]
     assert resumo["cumpridos"][0]["run_id"] == r.run["id"]

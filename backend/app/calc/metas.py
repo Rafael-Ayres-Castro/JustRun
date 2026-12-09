@@ -4,7 +4,7 @@ A meta de prova (race_time) usa a previsão de prova e fica em app/telas.py. As 
 olham as corridas:
 
 - weekly_distance: média de km das últimas 4 semanas completas (a atual ainda está correndo);
-- pace: ritmo médio dos últimos 28 dias, sem intervalados (os tiros distorcem a média);
+- pace: ritmo médio dos últimos 28 dias, sem os treinos de velocidade (os tiros distorcem a média);
 - long_run: a corrida mais longa dos últimos 28 dias.
 
 "Inicial" é o mesmo cálculo no dia em que a meta foi criada; serve para medir o caminho já
@@ -28,7 +28,7 @@ MENOR_MELHOR = {"pace": True, "race_time": True, "weekly_distance": False, "long
 
 
 def _sem_tiro(runs: Sequence[dict]) -> list[dict]:
-    return [r for r in runs if r["run_type"] != "intervalado"]
+    return [r for r in runs if r["run_type"] != "velocidade"]
 
 
 def ritmo_medio(runs: Sequence[dict]) -> float | None:
@@ -37,7 +37,7 @@ def ritmo_medio(runs: Sequence[dict]) -> float | None:
 
 
 def serie_semanal(runs: Sequence[dict], tz: ZoneInfo, hoje: date, n: int = SEMANAS_SERIE) -> list[dict]:
-    """As últimas `n` semanas (a última é a atual): km, ritmo sem intervalados e maior corrida."""
+    """As últimas `n` semanas (a última é a atual): km, ritmo sem velocidade e maior corrida."""
     seg = inicio_semana(hoje)
     inicios = [seg - timedelta(weeks=i) for i in range(n - 1, -1, -1)]
     grupos: dict[date, list[dict]] = {i: [] for i in inicios}

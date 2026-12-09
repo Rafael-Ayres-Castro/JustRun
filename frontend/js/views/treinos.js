@@ -7,9 +7,10 @@ import { linhaTreino } from "./partes.js";
 
 const FILTROS = [
   { valor: "todos", texto: "Todos" },
+  { valor: "recovery", texto: "Recovery" },
   { valor: "longao", texto: "Longão" },
+  { valor: "velocidade", texto: "Veloc." },
   { valor: "tempo", texto: "Tempo" },
-  { valor: "intervalado", texto: "Intervalado" },
 ];
 
 // Fica entre visitas: voltar do detalhe mantém filtro, mês e quantas semanas estavam abertas

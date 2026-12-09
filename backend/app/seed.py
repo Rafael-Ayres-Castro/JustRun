@@ -73,15 +73,13 @@ def _parciais(run: dict, rnd: random.Random, dadas=None) -> list[dict]:
             f = 1.0
             if tipo == "tempo":
                 f = 1.05 - 0.08 * t
-            elif tipo == "prova":
-                f = 1.01 - 0.03 * t
-            elif tipo == "intervalado":
+            elif tipo == "velocidade":
                 f = 1.12 if i in (0, n - 1) else 0.93 if i % 2 else 1.05
             elif tipo == "longao":
                 f = 1.01 + 0.02 * math.sin(t * 3.5)
             fatores.append(f * (1 + (rnd.random() - 0.5) * 0.03))
         brutos = [run["avg_pace_s_per_km"] * f * d / 1000 for f, d in zip(fatores, ds)]
-        subida = 18 if tipo in ("tempo", "prova") else 9
+        subida = 18 if tipo == "tempo" else 9
         hrs = [round(run["avg_hr"] - subida / 2 + subida * (i / (n - 1) if n > 1 else 0) + (rnd.random() - 0.5) * 3)
                if run["avg_hr"] else None for i in range(n)]
     escala = run["duration_s"] / sum(brutos)
@@ -98,12 +96,17 @@ def _zonas(run: dict) -> list[int] | None:
     return [round(p / soma * run["duration_s"]) for p in pesos]
 
 
+# Os perfis de treino do seed (leve, regenerativo, intervalado, prova) caem nos quatro tipos do app
+TIPO_DO_PERFIL = {"regenerativo": "recovery", "leve": "recovery", "intervalado": "velocidade", "prova": "tempo"}
+
+
 def _nova_run(o: dict, quando: datetime, rnd: random.Random) -> tuple[dict, list[dict]]:
     distance_m = round(o["km"] * 1000)
     duration_s = round(o.get("dur") or o["pace"] * distance_m / 1000)
     pace = duration_s / (distance_m / 1000)
     run = {
-        "id": uuid.uuid4(), "started_at": quando, "title": o["title"], "run_type": o["run_type"],
+        "id": uuid.uuid4(), "started_at": quando, "title": o["title"],
+        "run_type": TIPO_DO_PERFIL.get(o["run_type"], o["run_type"]),
         "distance_m": float(distance_m), "duration_s": duration_s, "elapsed_s": duration_s + rnd.randint(20, 240),
         "avg_pace_s_per_km": pace, "avg_hr": o["hr"], "max_hr": o.get("max") or o["hr"] + 12,
         "avg_cadence": o.get("cad") or round(166 + (330 - o.get("pace", 300)) / 6),
@@ -192,7 +195,7 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
     for run, _ in lista[1:]:
         if (agora - run["started_at"]).days > 60 or rnd.random() < 0.4:
             continue
-        forte = run["run_type"] in ("tempo", "intervalado", "prova")
+        forte = run["run_type"] in ("tempo", "velocidade")
         notas.append(dict(run_id=run["id"], effort=7 + rnd.randrange(2) if forte else 3 + rnd.randrange(3),
                           feel_tags=[rnd.choice(SENTIMENTOS)], sleep_hours=6 + rnd.randrange(9) / 2,
                           temperature_c=float(22 + rnd.randrange(9)), notes="",
@@ -255,6 +258,7 @@ def popular(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, hoje: date | Non
             if mk is None:
                 continue
             t, tit, dm, a, b, loc = mk
+            t = TIPO_DO_PERFIL.get(t, t)
             feito = None
             if dia < hoje:
                 cands = por_dia.get(dia, [])

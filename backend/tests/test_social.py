@@ -31,7 +31,7 @@ def c(make_client):
 
 def _corrida(user_id, dias=1, **extra):
     quando = datetime.now(timezone.utc) - timedelta(days=dias)
-    dados = {"started_at": quando, "distance_m": 3000.0, "duration_s": 900, "run_type": "leve", "source": "gps",
+    dados = {"started_at": quando, "distance_m": 3000.0, "duration_s": 900, "run_type": "recovery", "source": "gps",
              "avg_hr": 150, "route_polyline": geo.encode_polyline(LINHA)} | extra
     with get_engine().begin() as conn:
         return runs_repo.criar(conn, user_id, dados)
@@ -170,7 +170,7 @@ def test_seed_social(make_client):
     f = cli.get("/api/social/feed", headers=H).json()
     assert len(f["itens"]) == 15 and f["proximo"] and f["pedidos"] == 1
     assert f["ranking"]["itens"] and any(i["eu"] for i in f["ranking"]["itens"])
-    # os regenerativos da Carla são privados: não aparecem
+    # os recovery da Carla são privados: não aparecem
     vistos = []
     antes = None
     while True:
@@ -179,7 +179,7 @@ def test_seed_social(make_client):
         antes = pg["proximo"]
         if not antes:
             break
-    assert not [i for i in vistos if i["autor"]["handle"] == "carla.menezes" and i["run_type"] == "regenerativo"]
+    assert not [i for i in vistos if i["autor"]["handle"] == "carla.menezes" and i["run_type"] == "recovery"]
     assert len({i["id"] for i in vistos}) == len(vistos)
     assert [p["handle"] for p in cli.get("/api/social/pessoas", headers=H).json()["sugestoes"]] == ["fabio.lins"]
     # rodar o seed de novo não duplica

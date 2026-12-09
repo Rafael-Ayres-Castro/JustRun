@@ -1,9 +1,9 @@
 // Corrida nova do Garmin: ao sincronizar, uma folha mostra cada corrida que chegou para a
-// pessoa confirmar o dia e o tipo de treino (o tipo vem do plano do dia ou "leve", e o Garmin
+// pessoa confirmar o dia e o tipo de treino (o tipo vem do plano do dia ou "recovery", e o Garmin
 // às vezes grava a corrida no dia errado por causa do fuso). Fechar pelo X mantém o que veio.
 import { api } from "./api.js";
 import { reduzMovimento } from "./anim.js";
-import { TIPOS } from "./dominio.js";
+import { escolhaTipo } from "./dominio.js";
 import { icons } from "./icons.js";
 import { decode, svgPath } from "./polyline.js";
 import { abrirFolha, toast } from "./ui.js";
@@ -45,9 +45,7 @@ function conteudo(n, hoje) {
     </div>
     <div class="grupo">
       <label class="linha"><span>Dia</span><input type="date" name="dia" value="${dia}" max="${hoje}" required></label>
-      <div class="grupo-chips"><div class="chips" role="group" aria-label="Tipo de treino" data-tipos>
-        ${Object.entries(TIPOS).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === n.run_type}">${t}</button>`).join("")}
-      </div></div>
+      ${escolhaTipo(n.run_type)}
     </div>`;
 }
 
@@ -88,7 +86,7 @@ function folha(novas, fim) {
   mostrar(false);
 
   caixa.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-tipos] .chip");
+    const b = e.target.closest("[data-tipos] .tipo4");
     if (!b) return;
     tipo = b.dataset.v;
     for (const c of b.parentElement.children) c.setAttribute("aria-pressed", String(c === b));

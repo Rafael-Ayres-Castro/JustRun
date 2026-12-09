@@ -76,8 +76,8 @@ def criar(conn: Connection, user_id: uuid.UUID, tz: ZoneInfo, *, modelo: str, ra
     ritmo_s = ritmo_prova(plan)
     linhas = []
     for t in g["treinos"]:
-        linha = {k: t[k] for k in ("plan_week", "run_type", "title", "target_distance_m", "notes",
-                                   "pace_kind", "pace_offset_s")}
+        linha = {k: t.get(k) for k in ("plan_week", "run_type", "title", "target_distance_m", "notes",
+                                       "pace_kind", "pace_offset_s", "test_key")}
         linhas.append(linha | _faixa(t, ritmo_s, plan["race_distance_m"]) | {
             "id": uuid.uuid4(), "user_id": user_id, "plan_id": plan["id"],
             "scheduled_for": c.para_utc(ag.meia_noite(t["dia"], tz)),
@@ -153,14 +153,13 @@ def contexto(plan: dict, d: date, hoje: date) -> dict | None:
 
 def teste_do_planejado(plan: dict, p: dict) -> tuple[str, dict] | None:
     """(chave, definição) se o planejado é um dos testes do plano ou a própria prova."""
-    if p.get("plan_id") != plan["id"] or p["run_type"] != "prova":
+    chave = p.get("test_key")
+    if p.get("plan_id") != plan["id"] or not chave:
         return None
-    for chave, t in (plan["tests"] or {}).items():
-        if t["semana"] == p["plan_week"]:
-            return chave, t
-    if p["plan_week"] == len(plan["weeks"]):
+    if chave == "prova":
         return "prova", {"semana": p["plan_week"], "distancia_m": plan["race_distance_m"], "nome": plan["title"]}
-    return None
+    t = (plan["tests"] or {}).get(chave)
+    return (chave, t) if t else None
 
 
 def blocos(p: dict, plan: dict, da_semana: list[dict]) -> dict | None:
@@ -169,7 +168,7 @@ def blocos(p: dict, plan: dict, da_semana: list[dict]) -> dict | None:
     notas = (p.get("notes") or "").lower()
     if p["run_type"] == "tempo" or p["pace_kind"] in (None, "maximo"):
         return None
-    if "pace de prova" in notas and p["run_type"] != "prova":
+    if "pace de prova" in notas and not p.get("test_key"):
         return {"rotulo": "Blocos em pace de prova", "ritmo": round(ritmo_prova(plan), 1)}
     if "pace de tempo" in notas:
         sexta = next((x for x in da_semana if x["run_type"] == "tempo" and x["target_pace_min_s"]), None)

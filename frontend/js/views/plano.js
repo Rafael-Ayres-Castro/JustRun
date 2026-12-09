@@ -5,7 +5,7 @@
 import { api } from "../api.js";
 import { reduzMovimento } from "../anim.js";
 import { ligarArrasto } from "../arrastar.js";
-import { COR_FASE, COR_TIPO, TIPOS, ritmoTexto, temHora, tituloPlanejado } from "../dominio.js";
+import { COR_FASE, COR_TIPO, escolhaTipo, ritmoTexto, temHora, tituloPlanejado } from "../dominio.js";
 import { icons } from "../icons.js";
 import { abrirFolha, ligarSegmentado, segmentado, toast } from "../ui.js";
 import {
@@ -256,7 +256,7 @@ function comparacao(it) {
   if (it.run.avg_pace_s_per_km) partes.push(`${ritmo(it.run.avg_pace_s_per_km)}/km`);
   // limite (recovery, longão): "rápido" é passar do limite; teste/prova: o melhor trecho contra o alvo
   const limite = it.pace_kind === "limite";
-  const teste = it.run_type === "prova" && !!it.pace_kind; // num teste, mais rápido que o alvo é bom
+  const teste = !!it.test_key; // num teste, mais rápido que o alvo é bom
   const tag = {
     no_alvo: ["ok", limite ? "no limite" : "no ritmo"],
     rapido: [limite ? "lento" : teste ? "ok" : "rapido", limite ? "rápido demais" : "mais rápido"],
@@ -331,9 +331,9 @@ function acoes(d, entrada) {
 // O que cada tipo de ritmo pede, em uma frase (as regras da planilha)
 function dica(it) {
   if (it.pace_kind === "limite") return "Mais lento é ok, mais rápido não.";
+  if (it.teste) return "O tempo do teste sai do melhor trecho contínuo da corrida, sem o aquecimento.";
   if (it.pace_kind === "tiro") return "Entre os tiros, trote ou caminhada leve (≈ metade do tempo do tiro). A distância inclui ~2 km de aquecimento e ~1 km de desaquecimento.";
   if (it.run_type === "tempo") return "A distância inclui ~2 km de aquecimento e ~1 km de desaquecimento.";
-  if (it.teste) return "O tempo do teste sai do melhor trecho contínuo da corrida, sem o aquecimento.";
   return "";
 }
 
@@ -412,14 +412,12 @@ export function folhaDetalhe({ item: it, ctx, aoEditar = null, aoSalvar = null, 
 }
 
 function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
-  let tipo = item?.run_type ?? "leve";
+  let tipo = item?.run_type ?? "recovery";
   let diaSel = item ? isoDia(item.scheduled_for) : dia;
   // Ritmo e título acompanham o tipo até a pessoa mexer neles
   let ritmoMexido = !!item?.target_pace_min_s;
   const sug = (t) => d.ritmos_sugeridos[t] ?? [];
 
-  const hoje = dataLocal(d.hoje);
-  const diasOk = d.dias.filter((x) => dataLocal(x.data) >= hoje || x.data === diaSel);
   const kmIni = item?.target_distance_m ? num(item.target_distance_m / 1000, item.target_distance_m % 1000 ? 1 : 0) : "";
   const [p1, p2] = item ? [item.target_pace_min_s, item.target_pace_max_s] : sug(tipo);
   const tituloAuto = !item || item.title === tituloPlanejado(item.run_type, item.target_distance_m / 1000 || 0);
@@ -429,11 +427,15 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
     html: `
       <form class="sheet-form" novalidate>
         <div class="grupo">
-          <div class="grupo-chips"><div class="chips" role="group" aria-label="Dia" data-dias>${diasOk.map((x) => `<button type="button" class="chip press" data-v="${x.data}" aria-pressed="${x.data === diaSel}">${esc(x.rotulo)} ${dataLocal(x.data).getDate()}</button>`).join("")}</div></div>
+          <div class="dias7" role="group" aria-label="Dia" data-dias>${d.dias.map((x) => {
+            const dt = dataLocal(x.data);
+            return `<button type="button" class="dia7 press" data-v="${x.data}" aria-pressed="${x.data === diaSel}"${x.hoje ? " data-hoje" : ""}
+              aria-label="${esc(DIAS[dt.getDay()])}, ${dt.getDate()}${x.hoje ? " (hoje)" : ""}"><span>${esc(x.rotulo)}</span><b class="num">${dt.getDate()}</b></button>`;
+          }).join("")}</div>
           <label class="linha"><span>Horário</span><input name="hora" type="time" value="${item ? (temHora(item.scheduled_for) ? hora(item.scheduled_for) : "") : "06:00"}"></label>
         </div>
         <div class="grupo">
-          <div class="grupo-chips"><div class="chips" role="group" aria-label="Tipo" data-tipos>${Object.entries(TIPOS).map(([v, t]) => `<button type="button" class="chip press" data-v="${v}" aria-pressed="${v === tipo}">${t}</button>`).join("")}</div></div>
+          ${escolhaTipo(tipo)}
           <label class="linha"><span>Distância</span><input name="km" inputmode="decimal" value="${kmIni}" placeholder="8"><span class="linha-unid">km</span></label>
           <div class="linha"><span>Ritmo</span>
             <input name="p1" inputmode="numeric" value="${ritmoCampo(p1)}" placeholder="5:20" aria-label="Ritmo de">
@@ -459,11 +461,11 @@ function folhaTreino({ d, item = null, dia = null, aoSalvar }) {
   const atualizarNome = () => { el.titulo.placeholder = tituloPlanejado(tipo, lerNumero(el.km.value)); };
 
   form.querySelector("[data-dias]").addEventListener("click", (e) => {
-    const b = e.target.closest(".chip");
+    const b = e.target.closest(".dia7");
     if (b) marcar(b.parentElement, (diaSel = b.dataset.v));
   });
   form.querySelector("[data-tipos]").addEventListener("click", (e) => {
-    const b = e.target.closest(".chip");
+    const b = e.target.closest(".tipo4");
     if (!b) return;
     marcar(b.parentElement, (tipo = b.dataset.v));
     if (!ritmoMexido) [el.p1.value, el.p2.value] = sug(tipo).map(ritmoCampo).concat(["", ""]).slice(0, 2);

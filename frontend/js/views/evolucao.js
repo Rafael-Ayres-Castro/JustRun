@@ -207,7 +207,7 @@ function graficoSerie(d, modo, entrada) {
   const rotulos = s.map((b) => `<span>${esc(b.rotulo)}</span>`).join("");
   const legenda = modo === "juntos"
     ? `<span class="g-leg"><i class="lg-barra"></i>km ${porBalde(d)}</span><span class="g-leg"><i class="lg-linha"></i>ritmo médio</span>`
-    : modo === "ritmo" ? `<span class="g-leg">Mais alto = mais rápido. Sem intervalados.</span>` : `<span class="g-leg">km ${porBalde(d)}; a última barra ainda está em andamento</span>`;
+    : modo === "ritmo" ? `<span class="g-leg">Mais alto = mais rápido. Sem os treinos de velocidade.</span>` : `<span class="g-leg">km ${porBalde(d)}; a última barra ainda está em andamento</span>`;
 
   const html = `
     <svg class="chart${entrada ? "" : " sem-entrada"}" viewBox="0 0 ${LARGURA} ${ALT}" aria-hidden="true">

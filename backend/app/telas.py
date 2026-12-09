@@ -26,8 +26,7 @@ from app.repo import planos
 from app.repo import profiles as profiles_repo
 from app.repo import runs as runs_repo
 
-TIPOS = {"regenerativo": "Regenerativo", "leve": "Leve", "longao": "Longão",
-         "tempo": "Tempo", "intervalado": "Intervalado", "prova": "Prova"}
+TIPOS = {"recovery": "Recovery", "longao": "Longão", "velocidade": "Velocidade", "tempo": "Tempo run"}
 
 # Chaves de race_predictions (Garmin) por distância
 CHAVES_PROVA = {5000.0: "5k", 10000.0: "10k", m.MEIA_M: "meia", m.MARATONA_M: "maratona"}
@@ -147,7 +146,7 @@ def _garmin_curto(ctx: Ctx) -> dict:
 def planejado(p: dict) -> dict:
     return {k: p[k] for k in ("id", "scheduled_for", "run_type", "title", "target_distance_m",
                               "target_pace_min_s", "target_pace_max_s", "location", "notes",
-                              "plan_id", "plan_week", "pace_kind", "pace_offset_s")} \
+                              "plan_id", "plan_week", "pace_kind", "pace_offset_s", "test_key")} \
         | {"tipo_rotulo": TIPOS[p["run_type"]]}
 
 
@@ -193,7 +192,7 @@ def comparar_plano(p: dict, run: dict, trecho_ritmo: float | None = None) -> dic
     if kind == "limite":
         if pace and a:
             out["ritmo"] = "rapido" if pace < a - 5 else "no_alvo"
-    elif p["run_type"] == "prova" and kind in ("alvo", "ritmo_10k", "maximo"):
+    elif p.get("test_key") and kind in ("alvo", "ritmo_10k", "maximo"):
         if trecho_ritmo and a and kind != "maximo":
             out["ritmo"] = "rapido" if trecho_ritmo < a - 3 else "lento" if trecho_ritmo > a + 5 else "no_alvo"
     elif kind is None and pace and (a or b):
@@ -436,8 +435,8 @@ def anotar(ctx: Ctx, run_id: uuid.UUID | None, planned_id: uuid.UUID | None = No
         "run": resumo(r) | {"local": local} if r else None,
         "note": note,
         "shoes": [{"id": s["id"], "name": s["name"], "km": s["km"], "limit_km": s["limit_km"]} for s in tenis],
-        # treino novo abre como "leve" no formulário
-        "tenis_sugerido": notes_repo.tenis_sugerido(ctx.conn, ctx.user_id, r["run_type"] if r else "leve"),
+        # treino novo abre como "recovery" no formulário
+        "tenis_sugerido": notes_repo.tenis_sugerido(ctx.conn, ctx.user_id, r["run_type"] if r else "recovery"),
         "planejado": _planejado_por_fazer(ctx, planned_id) if planned_id and r is None else None,
     }
 
@@ -545,7 +544,7 @@ def _historico_prova(ctx: Ctx, rs: list[dict], meta: dict) -> dict:
     }
 
 
-ORDEM_TIPOS = ("leve", "longao", "tempo", "intervalado", "regenerativo")
+ORDEM_TIPOS = ("recovery", "longao", "tempo", "velocidade")
 
 
 def _ritmo_por_tipo(ctx: Ctx, rs: list[dict], intervalos) -> list[dict]:
@@ -663,7 +662,7 @@ def _testes(ctx: Ctx, plan: dict, casados: list[dict]) -> list[dict]:
     out = []
     dist = plan["race_distance_m"]
     for chave, t in (plan["tests"] or {}).items():
-        c = next((x for x in casados if x["p"]["plan_week"] == t["semana"] and x["p"]["run_type"] == "prova"), None)
+        c = next((x for x in casados if x["p"].get("test_key") == chave), None)
         run = c["run"] if c else None
         auto = _resultado_teste(ctx, run, t["distancia_m"]) if run else None
         tempo = t.get("tempo_s") or auto

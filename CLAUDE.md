@@ -77,7 +77,7 @@ Trabalhe por etapas. Ao fim de cada uma:
    - `profiles`, `shoes`, `runs`, `run_splits`, `run_notes`, `goals`, `planned_workouts`, `garmin_connections`, `health_metrics`.
    - Social (etapa 6): `public_profiles`, `follows`, `kudos`, `comments`; `runs.visibility` e `profiles.notifications_seen_at`.
    - O km acumulado do tênis não é coluna: é `initial_km` + soma das corridas anotadas com ele.
-   - `runs`: `unique(user_id, garmin_activity_id)`; `run_type` em regenerativo, leve, longao, tempo, intervalado, prova; `source` em manual, gps, garmin.
+   - `runs`: `unique(user_id, garmin_activity_id)`; `run_type` em recovery, longao, velocidade, tempo (etapa 10); `source` em manual, gps, garmin.
    - Todas as consultas no backend filtram por `user_id` explicitamente, porque o SQLite não tem RLS.
    - **GRANT explícito:** o projeto Supabase do usuário não expõe tabelas novas sozinho (`training_plans` deu "permission denied"). A migration `20261210000000_permissoes.sql` dá acesso a todas as tabelas; tabela nova precisa de `grant select, insert, update, delete on public.X to authenticated` na própria migration (o `test_schema_parity.py` cobra).
 4. **Login:**
@@ -188,7 +188,7 @@ Trabalhe por etapas. Ao fim de cada uma:
 - **Gravação** em `app/garmin_sync.py`:
   - o mesmo id não entra duas vezes;
   - uma corrida a até 10 min e com distância parecida (±15% ou 300 m) é a mesma: se veio do GPS ou foi lançada à mão, vira a do Garmin, mas título, tipo e anotação continuam ("juntado");
-  - o tipo de um treino novo sai do título, do planejado do dia ou fica "leve";
+  - o tipo de um treino novo sai do título, do planejado do dia ou fica "recovery";
   - zonas pela FC máx. do perfil quando há amostras; senão, as do relógio;
   - as chamadas à Garmin ficam fora da transação do banco.
 - **Janelas:** a primeira sincronização busca 30 dias de corridas e 14 de saúde. As seguintes partem da última, com 3 dias de folga. São no máximo 40 FIT por vez (o resto vai em `restantes`).
@@ -273,7 +273,7 @@ Trabalhe por etapas. Ao fim de cada uma:
   - A semana vista fica ao abrir um treino e voltar; entrando de outro lugar, volta à atual. A troca de semana entra pelo lado de onde veio (translateX 24px, 240 ms).
 - **Hoje:** `treino_do_dia` (`hoje`, `feito` com a comparação, ou `descanso`, mais o `proximo`) no lugar do card "Próximo". Sem plano, um card chama para planejar. O botão de enviar ao relógio saiu desse card.
 - **Metas** (`#/metas`): uma ativa por tipo (criar ou reativar desativa a outra do mesmo tipo); mudar o alvo limpa `achieved_at`.
-  - `calc/metas.py`: volume = média das 4 semanas completas; ritmo = 28 dias sem intervalados; longão = maior corrida em 28 dias. "Inicial" é o mesmo cálculo na data de criação. Previsão por regressão nas 8 últimas semanas completas (até 52 semanas); status `batida`, `no_caminho`, `atencao`, `sem_dados`. A de prova continua pela previsão (Garmin ou Riegel), com a projeção mensal.
+  - `calc/metas.py`: volume = média das 4 semanas completas; ritmo = 28 dias sem velocidade; longão = maior corrida em 28 dias. "Inicial" é o mesmo cálculo na data de criação. Previsão por regressão nas 8 últimas semanas completas (até 52 semanas); status `batida`, `no_caminho`, `atencao`, `sem_dados`. A de prova continua pela previsão (Garmin ou Riegel), com a projeção mensal.
   - Cartões com valor atual, alvo, progresso, mini gráfico com a linha do alvo e "desde que você criou a meta". Anteriores podem ser reativadas ou apagadas.
 - **Evolução:** cards novos de metas (resumo), **balanço** (`calc/balanco.py`: até 3 "evoluiu" e 3 "para melhorar", comparando as últimas 4 semanas com as 4 anteriores: volume, pico de volume, ritmo dos fáceis com FC, ritmo dos tempos, leves rápidos demais, longão, variedade, constância, plano e meta semanal), **Distância e ritmo** (segmentado Distância/Ritmo/Juntos; em 3M, linha da meta semanal), **Plano × realizado** (8 semanas), **Ritmo por tipo** e **Cada corrida** (dispersão distância × ritmo, com a seta da média de antes para a das últimas 4 semanas). Os antigos cards de volume e ritmo saíram.
   - Nos gráficos, ritmo mais rápido fica em cima.
@@ -320,6 +320,17 @@ Trabalhe por etapas. Ao fim de cada uma:
   - O toast vai para o topo quando há folha aberta.
 - **Conserto:** a etapa 8 tinha apagado junto com a corrida ao vivo o CSS de `.chip`, `.form-screen`, `.hdr-btn`, `.rpe` e `.field-lg` (usados pelo Anotar e pelas folhas). Voltou para `telas.css`.
 - **Testes:** 120 no total (4 novos em `test_plano.py`; `test_garmin.py` confere `novas`). Arrastar, fechar a folha arrastando e a confirmação foram testados no Chromium headless com toques via CDP (`Input.dispatchTouchEvent`).
+
+### Etapa 10: CONCLUÍDA
+
+- **Quatro tipos de treino:** `recovery`, `longao`, `velocidade` e `tempo` (rótulos Recovery, Longão, Velocidade, Tempo run). Cores em `dominio.js` (`COR_TIPO`).
+- **Migration** `20261211000000_quatro_tipos.sql`, espelhada no `schema.py`:
+  - converte regenerativo e leve → recovery, intervalado → velocidade, prova → tempo (o planejado `prova` com `pace_kind='maximo'`, o teste de 5K, vira velocidade);
+  - `planned_workouts.test_key` (`5k`, `10k`, `15k`, `prova`) marca os testes do plano e a prova, no lugar de `run_type = 'prova'`. É preenchido a partir de `training_plans.tests` e da última semana do plano.
+- **SQLite:** `_quatro_tipos` (`db/engine.py`) converte os tipos com `ignore_check_constraints` e guarda os testes antes de refazer as tabelas. `_refazer_tabela` roda com `foreign_keys = off` fora de transação: com ela ligada, o rename reescrevia as FKs das outras tabelas para `x__antiga`.
+- **Palavras do título** (`garmin_sync.PALAVRAS_TIPO`) apontam para os quatro tipos; sem pista, fica recovery.
+- **Frontend:** `escolhaTipo()` (grade 2×2 `.tipos4`) na folha do plano e na de corrida nova; a folha de criar/editar treino do plano mostra os 7 dias da semana (`.dias7`), e dá para mover o treino para qualquer um deles. Filtros de Treinos: Todos, Recovery, Longão, Veloc., Tempo.
+- **Testes:** 122 no total (`tests/test_tipos.py` converte um banco no formato antigo).
 
 ### Próxima etapa
 

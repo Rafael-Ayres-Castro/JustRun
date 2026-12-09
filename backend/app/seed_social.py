@@ -96,8 +96,8 @@ def popular(conn: Connection, eu: uuid.UUID, tz: ZoneInfo, hoje: date, minhas: l
                                      km=round(km_tipico * fator * (0.9 + rnd.random() * 0.2), 2),
                                      pace=pace * (0.97 + rnd.random() * 0.06), hr=150), quando, rnd)
             run["user_id"] = i
-            # Carla deixa os regenerativos só para ela
-            run["visibility"] = "private" if i == _id(3) and tipo == "regenerativo" else None
+            # Carla deixa os recovery só para ela
+            run["visibility"] = "private" if i == _id(3) and run["run_type"] == "recovery" else None
             corridas[i].append(run)
             conn.execute(sa.insert(runs).values(**{k: para_utc(v) for k, v in run.items()}))
             conn.execute(sa.insert(run_splits), [{"id": uuid.uuid4(), "run_id": run["id"], "user_id": i, **p}

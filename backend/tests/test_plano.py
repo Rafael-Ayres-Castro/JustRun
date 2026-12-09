@@ -38,13 +38,13 @@ def _as(d: date, h: int = 6) -> str:
 
 
 def _planejar(c, d: date, **extra):
-    corpo = {"scheduled_for": _as(d), "title": "Rodagem", "run_type": "leve", "target_distance_m": 8000} | extra
+    corpo = {"scheduled_for": _as(d), "title": "Rodagem", "run_type": "recovery", "target_distance_m": 8000} | extra
     r = c.post("/api/planned", json=corpo)
     assert r.status_code == 201, r.text
     return r.json()
 
 
-def _correr(c, d: date, km: float = 8, pace: float = 330, tipo: str = "leve", h: int = 7):
+def _correr(c, d: date, km: float = 8, pace: float = 330, tipo: str = "recovery", h: int = 7):
     corpo = {"started_at": _as(d, h), "distance_m": km * 1000, "duration_s": round(km * pace), "run_type": tipo}
     r = c.post("/api/runs", json=corpo, headers=H)
     assert r.status_code == 201, r.text
@@ -196,11 +196,11 @@ def test_telas_com_seed_plano_metas_e_evolucao(semeado):
     assert t["sugestoes"]["weekly_km"] >= 10 and t["atuais"]["previsoes"]["21097"]
 
     p = c.get("/api/telas/plano", headers=H).json()
-    assert p["resumo"]["planejados"] >= 3 and p["ritmos_sugeridos"]["leve"][0] < p["ritmos_sugeridos"]["leve"][1]
+    assert p["resumo"]["planejados"] >= 3 and p["ritmos_sugeridos"]["recovery"][0] < p["ritmos_sugeridos"]["recovery"][1]
 
     ev = c.get("/api/telas/evolucao?periodo=3M", headers=H).json()
     assert len(ev["serie"]) == 12 and ev["meta_semanal_km"] == 37
-    assert {t["run_type"] for t in ev["por_tipo"]} >= {"leve", "longao", "tempo"}
+    assert {t["run_type"] for t in ev["por_tipo"]} >= {"recovery", "longao", "tempo"}
     assert ev["corridas"] and all(x["ritmo"] for x in ev["corridas"])
     assert len(ev["plano"]) == 8 and sum(s["planejados"] for s in ev["plano"]) > 10
     assert any(s["perdidos"] for s in ev["plano"])
@@ -211,7 +211,7 @@ def test_telas_com_seed_plano_metas_e_evolucao(semeado):
 
 # ---------------------------------------------------------------- cálculos
 
-def _run(dia: date, km: float, pace: float, tipo: str = "leve", hr: int | None = None) -> dict:
+def _run(dia: date, km: float, pace: float, tipo: str = "recovery", hr: int | None = None) -> dict:
     return {"started_at": datetime.combine(dia, time(7), SP), "distance_m": km * 1000,
             "duration_s": km * pace, "run_type": tipo, "avg_hr": hr}
 
@@ -250,11 +250,11 @@ def test_balanco_evoluiu_e_melhorar():
         d = hoje - timedelta(days=i)
         recente = i < 28
         if d.weekday() in (1, 3, 6):
-            tipo = "longao" if d.weekday() == 6 else "leve"
+            tipo = "longao" if d.weekday() == 6 else "recovery"
             km = (14 if recente else 11) if tipo == "longao" else (8 if recente else 6)
             runs.append(_run(d, km, 320 if recente else 330, tipo, hr=145))
     r = bal.balanco(runs, SP, agora, meta_semanal_km=60,
-                    planejados=[{"run_type": "longao", "feito": False}] * 3 + [{"run_type": "leve", "feito": True}],
+                    planejados=[{"run_type": "longao", "feito": False}] * 3 + [{"run_type": "recovery", "feito": True}],
                     recordes_recentes=["5 km"])
     ev = {i["icone"] for i in r["evoluiu"]}
     me = " ".join(i["titulo"] for i in r["melhorar"])
@@ -262,7 +262,7 @@ def test_balanco_evoluiu_e_melhorar():
     assert "Abaixo da meta semanal" in me or "1 de 4 treinos do plano" in me
     assert any("treinos do plano" in i["titulo"] and "longões" in i["texto"]
                for i in bal.balanco(runs, SP, agora, planejados=[{"run_type": "longao", "feito": False}] * 3
-                                    + [{"run_type": "leve", "feito": True}])["melhorar"])
+                                    + [{"run_type": "recovery", "feito": True}])["melhorar"])
     assert len(r["evoluiu"]) <= bal.MAXIMO and len(r["melhorar"]) <= bal.MAXIMO
 
     vazio = bal.balanco([], SP, agora)

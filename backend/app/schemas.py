@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-RunType = Literal["regenerativo", "leve", "longao", "tempo", "intervalado", "prova"]
+RunType = Literal["recovery", "longao", "velocidade", "tempo"]
 Visibilidade = Literal["public", "followers", "private"]
 
 
@@ -54,7 +54,7 @@ class RunIn(_Entrada):
     started_at: datetime
     distance_m: float = Field(gt=0, le=300_000)
     duration_s: int = Field(gt=0, le=7 * 86400)
-    run_type: RunType = "leve"
+    run_type: RunType = "recovery"
     title: str | None = Field(None, max_length=120)
     avg_hr: int | None = Field(None, ge=20, le=250)
     planned_workout_id: uuid.UUID | None = None
@@ -96,7 +96,7 @@ class GpsRunIn(_Entrada):
     """
     id: uuid.UUID
     started_at: datetime
-    run_type: RunType = "leve"
+    run_type: RunType = "recovery"
     title: str | None = Field(None, max_length=120)
     planned_workout_id: uuid.UUID | None = None
     trechos: list[list[Ponto]] = Field(max_length=500)
@@ -195,7 +195,7 @@ class GoalPatch(_Entrada):
 
 class PlannedIn(_Entrada):
     scheduled_for: datetime
-    run_type: RunType = "leve"
+    run_type: RunType = "recovery"
     title: str = Field(min_length=1, max_length=120)
     target_distance_m: float | None = Field(None, gt=0, le=300_000)
     target_pace_min_s: float | None = Field(None, gt=0)

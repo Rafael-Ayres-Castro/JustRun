@@ -187,26 +187,27 @@ def gerar(modelo: str, race_date: date, target_time_s: int) -> dict:
         semanas.append({"n": n, "fase": fase, "tipo": tipo, "obs": obs,
                         "km": ter_km + qua[1] + sex[1] + dom[1]})
 
-        def treino(dia, run_type, title, km, notes, kind, offset):
+        # test_key: o teste do plano que o treino é (os testes não têm um tipo próprio)
+        def treino(dia, run_type, title, km, notes, kind, offset, teste=None):
             treinos.append({"dia": seg + timedelta(days=dia), "plan_week": n, "run_type": run_type,
                             "title": title, "target_distance_m": km * 1000, "notes": notes,
-                            "pace_kind": kind, "pace_offset_s": offset})
+                            "pace_kind": kind, "pace_offset_s": offset, "test_key": teste})
 
-        treino(TER, "regenerativo", "Recovery", ter_km, "Trote leve, conversa fácil", "limite", RECOVERY_S)
+        treino(TER, "recovery", "Recovery", ter_km, "Trote leve, conversa fácil", "limite", RECOVERY_S)
         texto, km, off = qua
         if off == "maximo":
-            treino(QUA, "prova", "Teste 5K", km, texto, "maximo", None)
+            treino(QUA, "velocidade", "Teste 5K", km, texto, "maximo", None, "5k")
         else:
-            treino(QUA, "intervalado", "Velocidade", km, texto, "tiro", off)
+            treino(QUA, "velocidade", "Velocidade", km, texto, "tiro", off)
         texto, km, off = sex
         treino(SEX, "tempo", _titulo_sexta(texto), km, texto, "alvo", off)
         texto, km, off = dom
         if n == 12:
-            treino(DOM, "prova", "Teste 10K", km, texto, "ritmo_10k", None)
+            treino(DOM, "tempo", "Teste 10K", km, texto, "ritmo_10k", None, "10k")
         elif n == 21:
-            treino(DOM, "prova", "Prova-teste 15K", km, texto, "alvo", off)
+            treino(DOM, "tempo", "Prova-teste 15K", km, texto, "alvo", off, "15k")
         elif n == 27:
-            treino(DOM, "prova", "Meia maratona", km, "Dia da prova", "alvo", off)
+            treino(DOM, "tempo", "Meia maratona", km, "Dia da prova", "alvo", off, "prova")
         else:
             treino(DOM, "longao", "Longão", km, texto, "limite", off)
     return {
@@ -221,15 +222,15 @@ def gerar(modelo: str, race_date: date, target_time_s: int) -> dict:
 
 def zona(p: dict) -> str | None:
     """A zona de ritmo de um treino do plano (para a sensação esperada)."""
-    t, off = p["run_type"], p.get("pace_offset_s")
-    if t == "regenerativo":
+    t, off, kind = p["run_type"], p.get("pace_offset_s"), p.get("pace_kind")
+    if p.get("test_key"):  # teste: no ritmo de prova (15K, a prova) ou no máximo (sem zona)
+        return "prova" if kind == "alvo" else None
+    if t == "recovery":
         return "recovery"
     if t == "longao":
         return "longao"
-    if t == "intervalado":
+    if t == "velocidade":
         return "tiros"
     if t == "tempo":
         return "prova" if off is not None and off <= 3 else "tempo"
-    if t == "prova" and p.get("pace_kind") == "alvo":
-        return "prova"
     return None

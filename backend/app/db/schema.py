@@ -15,7 +15,7 @@ metadata = sa.MetaData()
 JSON = sa.JSON().with_variant(JSONB(), "postgresql")
 TS = sa.DateTime(timezone=True)
 
-RUN_TYPES = ("regenerativo", "leve", "longao", "tempo", "intervalado", "prova")
+RUN_TYPES = ("recovery", "longao", "velocidade", "tempo")
 RUN_SOURCES = ("manual", "gps", "garmin")
 VISIBILIDADES = ("public", "followers", "private")
 GOAL_KINDS = ("race_time", "weekly_distance", "pace", "long_run")
@@ -69,7 +69,7 @@ runs = sa.Table(
     _user_id(),
     sa.Column("started_at", TS, nullable=False),
     sa.Column("title", sa.Text),
-    sa.Column("run_type", sa.Text, nullable=False, server_default="leve"),
+    sa.Column("run_type", sa.Text, nullable=False, server_default="recovery"),
     sa.Column("distance_m", sa.Float, nullable=False),
     sa.Column("duration_s", sa.Integer, nullable=False),
     sa.Column("elapsed_s", sa.Integer),
@@ -165,7 +165,7 @@ planned_workouts = sa.Table(
     _id(),
     _user_id(),
     sa.Column("scheduled_for", TS, nullable=False),
-    sa.Column("run_type", sa.Text, nullable=False, server_default="leve"),
+    sa.Column("run_type", sa.Text, nullable=False, server_default="recovery"),
     sa.Column("title", sa.Text, nullable=False),
     sa.Column("target_distance_m", sa.Float),
     sa.Column("target_pace_min_s", sa.Float),
@@ -180,6 +180,8 @@ planned_workouts = sa.Table(
     sa.Column("plan_week", sa.Integer),
     sa.Column("pace_kind", sa.Text),
     sa.Column("pace_offset_s", sa.Float),
+    # migration 20261211000000: o teste do plano que este treino é ("5k", "10k", "15k" ou "prova")
+    sa.Column("test_key", sa.Text),
     sa.CheckConstraint(_in("run_type", RUN_TYPES), name="planned_workouts_run_type_check"),
     sa.CheckConstraint(f"pace_kind is null or {_in('pace_kind', PACE_KINDS)}", name="planned_workouts_pace_kind_check"),
 )

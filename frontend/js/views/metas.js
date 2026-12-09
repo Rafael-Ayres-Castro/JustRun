@@ -105,7 +105,7 @@ function cartao(g, i) {
       <div class="row-between" style="align-items:flex-end">
         <div class="stack" style="gap:2px">
           <span class="num" style="font-size:30px;font-weight:700;line-height:1">${valorMeta(g.kind, g.atual)}</span>
-          <span class="muted" style="font-size:12px">${g.kind === "race_time" ? (g.fonte === "garmin" ? "previsão do Garmin" : "previsão pelos treinos") : g.kind === "weekly_distance" ? "média das últimas 4 semanas" : g.kind === "pace" ? "últimos 28 dias, sem intervalados" : "mais longa em 28 dias"}</span>
+          <span class="muted" style="font-size:12px">${g.kind === "race_time" ? (g.fonte === "garmin" ? "previsão do Garmin" : "previsão pelos treinos") : g.kind === "weekly_distance" ? "média das últimas 4 semanas" : g.kind === "pace" ? "últimos 28 dias, sem velocidade" : "mais longa em 28 dias"}</span>
         </div>
         <div class="stack" style="align-items:flex-end;gap:2px">
           <span class="num" style="font-size:17px;font-weight:700;color:var(--text-2)">${valorMeta(g.kind, g.alvo)}${unidade ? '<span style="font-size:12px;font-weight:600"> /sem</span>' : ""}</span>

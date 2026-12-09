@@ -1,10 +1,8 @@
 // Constantes do domínio usadas por mais de uma tela.
 import { ritmo } from "./util.js";
 
-export const TIPOS = {
-  regenerativo: "Regenerativo", leve: "Leve", longao: "Longão",
-  tempo: "Tempo", intervalado: "Intervalado", prova: "Prova",
-};
+// Os quatro tipos de treino (os mesmos do plano de prova)
+export const TIPOS = { recovery: "Recovery", longao: "Longão", velocidade: "Velocidade", tempo: "Tempo run" };
 
 export const SENTIMENTOS = ["Pernas leves", "Pernas pesadas", "Com energia", "Cansado",
   "Calor", "Dor leve", "Bem hidratado", "Mal dormido"];
@@ -13,10 +11,12 @@ export const SENTIMENTOS = ["Pernas leves", "Pernas pesadas", "Com energia", "Ca
 export const CORES_ZONAS = ["#E3E8F2", "#DCE7FD", "#7FA6F5", "#2563EB", "#1E3A8A"];
 
 // Cor de cada tipo de treino (traço à esquerda no plano, pontos dos gráficos)
-export const COR_TIPO = {
-  regenerativo: "#94A3B8", leve: "#7FA6F5", longao: "#2563EB",
-  tempo: "#A855F7", intervalado: "#F97316", prova: "#DC2626",
-};
+export const COR_TIPO = { recovery: "#7FA6F5", longao: "#2563EB", velocidade: "#F97316", tempo: "#A855F7" };
+
+// Os quatro tipos numa grade 2×2 (folhas do plano e da corrida nova); o escolhido fica em aria-pressed
+export const escolhaTipo = (atual) => `<div class="tipos4" role="group" aria-label="Tipo de treino" data-tipos>${
+  Object.entries(TIPOS).map(([v, t]) => `<button type="button" class="tipo4 press" data-v="${v}" aria-pressed="${v === atual}" style="--c:${COR_TIPO[v]}">${t}</button>`).join("")
+}</div>`;
 
 // Treinos planejados: o título sai do tipo e da distância quando fica em branco
 export const tituloPlanejado = (tipo, km) =>

@@ -115,12 +115,12 @@ def test_nomes():
 
 def test_tipo_da_corrida():
     a = Atividade(started_at=_ontem(), distance_m=5000, duration_s=1500)
-    assert garmin_sync.tipo_da_corrida(a, None) == "leve"
+    assert garmin_sync.tipo_da_corrida(a, None) == "recovery"
     assert garmin_sync.tipo_da_corrida(a, {"run_type": "tempo"}) == "tempo"
     a.title = "Tiros 8x400"
-    assert garmin_sync.tipo_da_corrida(a, {"run_type": "leve"}) == "intervalado"
+    assert garmin_sync.tipo_da_corrida(a, {"run_type": "recovery"}) == "velocidade"
     a.title, a.prova = "Meia do Rio", True
-    assert garmin_sync.tipo_da_corrida(a, None) == "prova"
+    assert garmin_sync.tipo_da_corrida(a, None) == "tempo"
 
 
 # ---------------------------------------------------------------- importar pelo app
@@ -136,7 +136,7 @@ def test_importar_sem_duplicar(make_client):
     r = _subir(c, ("12345678901_ACTIVITY.fit", fit))
     assert r.status_code == 200
     [item] = r.json()["itens"]
-    assert item["status"] == "novo" and item["texto"].startswith("Leve · 4,50")
+    assert item["status"] == "novo" and item["texto"].startswith("Recovery · 4,50")
 
     det = c.get(f"/api/telas/treino/{item['run_id']}", headers=H).json()
     assert det["source"] == "garmin" and len(det["splits"]) == 5 and det["splits"][0]["avg_hr"] == 150
@@ -254,7 +254,7 @@ def test_personal_api_sincroniza_corrida_e_saude(make_client, monkeypatch):
     run = c.get(f"/api/runs/{j['corridas'][0]['id']}").json()
     # a corrida nova volta resumida, para o app pedir a confirmação do dia e do tipo
     assert [n["id"] for n in j["novas"]] == [run["id"]] and j["novas"][0]["percurso"]
-    assert j["novas"][0]["title"] == "Leve" and j["novas"][0]["run_type"] == "leve"
+    assert j["novas"][0]["title"] == "Recovery" and j["novas"][0]["run_type"] == "recovery"
     # totais do resumo (o que o Garmin Connect mostra) + pontos do FIT
     assert run["title"] is None and run["avg_cadence"] == 170 and run["elevation_gain_m"] == 12
     assert run["garmin_activity_id"] == 12345678901 and run["route_polyline"] and len(run["splits"]) == 5

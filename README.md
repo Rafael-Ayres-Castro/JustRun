@@ -97,7 +97,7 @@ Duplicidade:
 
 - O mesmo id de atividade do Garmin não entra duas vezes.
 - Se a mesma corrida já foi lançada à mão (até 10 minutos de diferença no início e distância parecida), as duas viram uma só, com os dados do relógio. A anotação, o título e o tipo escolhidos no app continuam.
-- O tipo de um treino novo sai do título ("longão", "tiros", "regenerativo"…) ou do treino planejado para o dia. Sem pista, fica "Leve".
+- O tipo de um treino novo sai do título ("longão", "tiros", "recovery"…) ou do treino planejado para o dia. Sem pista, fica "Recovery".
 
 A Personal API não tem previsão de prova nem status de treino; a previsão continua vindo dos seus treinos (Riegel). O envio de treinos ao relógio fica para depois.
 
@@ -204,3 +204,4 @@ A `GARMIN_API_KEY` não vale no modo supabase: cada pessoa cola a própria chave
 - [x] Etapa 7: plano de treinos semanal, treino do dia, metas de evolução e gráficos de distância e ritmo
 - [x] Etapa 8: plano de prova (meia maratona em 27 semanas), testes com previsão, botão Sincronizar no lugar da corrida ao vivo
 - [x] Etapa 9: confirmar dia e tipo das corridas novas do Garmin, arrastar treinos no plano e folhas no estilo do iOS
+- [x] Etapa 10: só quatro tipos de treino (Recovery, Longão, Velocidade, Tempo run) e escolha de qualquer dia da semana ao editar um treino do plano

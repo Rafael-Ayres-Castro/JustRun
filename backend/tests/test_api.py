@@ -35,7 +35,7 @@ def _ontem(h=7):
 
 
 def _manual(c, **extra):
-    corpo = {"started_at": _ontem().isoformat(), "distance_m": 5000, "duration_s": 1500, "run_type": "leve"} | extra
+    corpo = {"started_at": _ontem().isoformat(), "distance_m": 5000, "duration_s": 1500, "run_type": "recovery"} | extra
     return c.post("/api/runs", json=corpo, headers=H)
 
 
@@ -60,7 +60,7 @@ def test_treino_manual_anotacao_e_tenis(c):
 
     # tipo muda; o título continua vindo do tipo
     assert c.patch(f"/api/runs/{run['id']}", json={"run_type": "tempo"}).json()["run_type"] == "tempo"
-    assert c.get(f"/api/telas/treino/{run['id']}", headers=H).json()["title"] == "Tempo"
+    assert c.get(f"/api/telas/treino/{run['id']}", headers=H).json()["title"] == "Tempo run"
 
     # apagar a corrida leva a anotação junto (cascade) e o km do tênis volta
     assert c.delete(f"/api/runs/{run['id']}").status_code == 204
@@ -103,7 +103,7 @@ def test_distancia_de_treino_do_gps_nao_muda(c):
 def test_corrida_do_gps_parciais_percurso_e_reenvio(c):
     rid = str(uuid.uuid4())
     corpo = {
-        "id": rid, "started_at": _ontem().isoformat(), "run_type": "leve",
+        "id": rid, "started_at": _ontem().isoformat(), "run_type": "recovery",
         # 3 m/s por 400 s, pausa, mais 400 s; o "salto" entre os trechos não conta
         "trechos": [_trecho(400), _trecho(400, t0=401, lon0=0.05)],
         "duration_s": 801, "elapsed_s": 900,
@@ -132,7 +132,7 @@ def test_corrida_curta_demais(c):
 
 def test_corrida_marca_o_planejado_do_dia(c):
     dia = _ontem(h=9)
-    p = c.post("/api/planned", json={"scheduled_for": dia.isoformat(), "title": "Rodagem", "run_type": "leve"}).json()
+    p = c.post("/api/planned", json={"scheduled_for": dia.isoformat(), "title": "Rodagem", "run_type": "recovery"}).json()
     corpo = {"id": str(uuid.uuid4()), "started_at": (dia + timedelta(minutes=10)).isoformat(),
              "trechos": [_trecho(400)], "duration_s": 400}
     run = c.post("/api/runs/gps", json=corpo, headers=H).json()

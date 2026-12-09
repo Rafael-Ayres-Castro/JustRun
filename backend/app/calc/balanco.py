@@ -12,10 +12,9 @@ from zoneinfo import ZoneInfo
 from app.calc.agregados import dia_local, inicio_semana
 from app.calc.metricas import ritmo
 
-FACEIS = ("leve", "regenerativo", "longao")
-QUALIDADE = ("tempo", "intervalado", "prova")
-NOMES_TIPO = {"regenerativo": "regenerativos", "leve": "leves", "longao": "longões",
-              "tempo": "treinos de ritmo", "intervalado": "intervalados", "prova": "provas"}
+FACEIS = ("recovery", "longao")
+QUALIDADE = ("tempo", "velocidade")
+NOMES_TIPO = {"recovery": "recovery", "longao": "longões", "tempo": "tempo runs", "velocidade": "treinos de velocidade"}
 MAXIMO = 3
 
 
@@ -112,15 +111,15 @@ def balanco(runs: Sequence[dict], tz: ZoneInfo, agora: datetime, *, meta_semanal
     ta = _ritmo([r for r in a if r["run_type"] == "tempo"])
     tb = _ritmo([r for r in b if r["run_type"] == "tempo"])
     if ta and tb and tb - ta >= 3:
-        ok("ritmo", f"Treinos de ritmo {round(tb - ta)} s/km mais rápidos",
+        ok("ritmo", f"Tempo runs {round(tb - ta)} s/km mais rápidos",
            f"{_fmt_ritmo(ta)}/km nas últimas 4 semanas, contra {_fmt_ritmo(tb)}/km antes.")
 
-    # leves rápidos demais: perto do ritmo de tempo
-    leves = _ritmo([r for r in a if r["run_type"] in ("leve", "regenerativo")])
+    # recovery rápido demais: perto do ritmo de tempo
+    leves = _ritmo([r for r in a if r["run_type"] == "recovery"])
     if leves and ta and leves - ta < 25:
-        atencao("ritmo", "Leves rápidos demais",
-                f"Seus leves ({_fmt_ritmo(leves)}/km) estão só {round(leves - ta)} s/km mais lentos que os "
-                f"treinos de ritmo. Correr os leves 45 a 75 s/km mais devagar ajuda a recuperar.")
+        atencao("ritmo", "Recovery rápido demais",
+                f"Seus recovery ({_fmt_ritmo(leves)}/km) estão só {round(leves - ta)} s/km mais lentos que os "
+                f"tempo runs. Correr o recovery 45 a 75 s/km mais devagar ajuda a recuperar.")
 
     # longão
     maior_a = max((r["distance_m"] for r in a), default=0) / 1000
@@ -137,7 +136,7 @@ def balanco(runs: Sequence[dict], tz: ZoneInfo, agora: datetime, *, meta_semanal
     # variedade: treinos de qualidade
     if len(a) >= 6 and not any(r["run_type"] in QUALIDADE for r in a):
         atencao("ritmo", "Sem treino de ritmo há 4 semanas",
-                "Um tempo run ou intervalado por semana é o que mais melhora o ritmo de prova.")
+                "Um tempo run ou um treino de velocidade por semana é o que mais melhora o ritmo de prova.")
 
     # constância: semanas completas com 3 treinos ou mais
     seg = inicio_semana(hoje)

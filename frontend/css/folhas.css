@@ -126,6 +126,35 @@ a.linha, button.linha:not(.linha-btn) { width: 100%; border: 0; background: none
 .grupo-chips .chip { flex: none; height: 36px; padding: 0 14px; font-size: 14px; }
 .grupo-chips .chips.quebra { flex-wrap: wrap; overflow: visible; }
 
+/* Os sete dias da semana, todos à vista (editar e criar treino no plano) */
+.dias7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 10px 10px 12px; }
+.dia7 {
+  position: relative; min-height: 56px; padding: 0; border: 0; border-radius: 14px; background: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+.dia7 span { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.dia7 b { font-size: 17px; font-weight: 700; }
+.dia7[data-hoje] b { color: var(--primary); }
+.dia7[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.dia7[aria-pressed="true"] span, .dia7[aria-pressed="true"] b { color: #fff; }
+
+/* Os quatro tipos numa grade 2×2, cada um com a cor dele */
+.tipos4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 16px; }
+.tipo4 {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 0; border-radius: 12px; background: var(--chip); color: var(--text);
+  font-size: 15px; font-weight: 600; text-align: left;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+.tipo4::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.tipo4[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.tipo4[aria-pressed="true"]::before { background: #fff; }
+.grupo > :not([hidden]) ~ :is(.tipos4, .dias7)::before {
+  content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--divider);
+}
+.tipos4, .dias7 { position: relative; }
+
 .sheet .form-error { align-self: stretch; margin: -6px 16px 0; text-align: left; }
 .sheet-form { gap: 16px; }
 .sheet-form > .btn { margin-top: 0; }
@@ -155,7 +184,7 @@ a.linha, button.linha:not(.linha-btn) { width: 100%; border: 0; background: none
 @media (prefers-reduced-motion: reduce) {
   /* sem subir: a folha aparece e some com o esmaecer do fundo */
   .sheet, .scrim[data-open] .sheet { transform: none; transition: none; }
-  .nova-passos span { transition: none; }
+  .nova-passos span, .dia7, .tipo4 { transition: none; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -166,5 +195,6 @@ a.linha, button.linha:not(.linha-btn) { width: 100%; border: 0; background: none
   .grupo, .nova-topo { box-shadow: 0 0 0 1px #8D98AD; }
   .sheet-x { box-shadow: inset 0 0 0 1px #8D98AD; }
   .sheet-grab { background: #8D98AD; }
+  .tipo4, .dia7 { box-shadow: inset 0 0 0 1px #8D98AD; }
   .grupo > :not([hidden]) ~ :is(.linha, .grupo-chips):not([hidden])::before { border-top-color: #B9C4D8; }
 }

@@ -23,7 +23,7 @@ export async function anotar(root, ctx, [id, planejadoId]) {
   const novo = id === "novo";
   const n = d.note ?? {};
   const plan = novo ? d.planejado : null;
-  const tipoOriginal = d.run?.run_type ?? plan?.run_type ?? "leve";
+  const tipoOriginal = d.run?.run_type ?? plan?.run_type ?? "recovery";
   let tipo = tipoOriginal;
   let esforco = n.effort ?? 6;
   const sentimentos = new Set(n.feel_tags ?? []);

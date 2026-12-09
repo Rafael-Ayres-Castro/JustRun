@@ -43,10 +43,11 @@ SAUDE_MAXIMO = 30  # dias: são 3 pedidos por dia, e o Garmin limita quem pede d
 SOBREPOSICAO = timedelta(days=3)  # a lista do Garmin às vezes chega atrasada
 
 # Palavras no título que dizem o tipo do treino (sem acento, minúsculas)
-PALAVRAS_TIPO = (("regenerativ", "regenerativo"), ("recupera", "regenerativo"), ("longao", "longao"),
-                 ("longo", "longao"), ("long run", "longao"), ("interval", "intervalado"), ("tiro", "intervalado"),
-                 ("fartlek", "intervalado"), ("tempo", "tempo"), ("limiar", "tempo"), ("prova", "prova"),
-                 ("race", "prova"), ("leve", "leve"), ("easy", "leve"))
+PALAVRAS_TIPO = (("regenerativ", "recovery"), ("recupera", "recovery"), ("recovery", "recovery"),
+                 ("longao", "longao"), ("longo", "longao"), ("long run", "longao"),
+                 ("interval", "velocidade"), ("tiro", "velocidade"), ("fartlek", "velocidade"),
+                 ("velocidade", "velocidade"), ("speed", "velocidade"), ("tempo", "tempo"), ("limiar", "tempo"),
+                 ("prova", "tempo"), ("race", "tempo"), ("leve", "recovery"), ("easy", "recovery"))
 
 
 @dataclass
@@ -62,8 +63,8 @@ def _sem_acento(t: str) -> str:
 
 
 def tipo_da_corrida(a: Atividade, planejado: dict | None) -> str:
-    if a.prova:
-        return "prova"
+    if a.prova:  # prova marcada no relógio: esforço sustentado
+        return "tempo"
     if a.title:
         t = _sem_acento(a.title)
         for palavra, tipo in PALAVRAS_TIPO:
@@ -71,7 +72,7 @@ def tipo_da_corrida(a: Atividade, planejado: dict | None) -> str:
                 return tipo
     if planejado:
         return planejado["run_type"]
-    return "leve"
+    return "recovery"
 
 
 def percurso(trechos) -> str | None:
